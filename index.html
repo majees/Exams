@@ -171,7 +171,7 @@ tr:hover td{background:#fafbff}
         <p>منصة توزيع المعلمين على لجان الاختبارات والمناوبة والاحتياط</p>
       </div>
     </div>
-    <div style="display:flex;gap:8px;align-items:center"><span class="ver">الإصدار 7</span><div class="sync"><span class="dot" id="syncDot"></span><span id="syncText">جاري التحميل...</span></div></div>
+    <div style="display:flex;gap:8px;align-items:center"><span class="ver">الإصدار 8</span><div class="sync"><span class="dot" id="syncDot"></span><span id="syncText">جاري التحميل...</span></div></div>
   </header>
 
   <div class="wrap">
@@ -753,7 +753,6 @@ function pdfDay(date, idx, st) {
   return `<div class="page">${pdfHead(date, idx)}
     <div class="p-exams">${examGroups(date).map(g => `<div class="p-exam"><b>${esc(g.subject)}</b> — ${esc(g.label)} <small>(${esc(g.start || '')} • ${fmtDur(g.duration)})</small></div>`).join('')}</div>
     <table class="p-table p-main"><thead><tr><th style="width:34px">م</th><th>اسم المعلم</th><th>اللجنة / التكليف</th><th style="width:110px">التوقيع</th><th style="width:150px">ملاحظات</th></tr></thead><tbody>${rows}</tbody></table>
-    ${blocked.length ? `<div class="p-box"><h4>⛔ معفون اليوم</h4><div class="p-names">${blocked.map(t => `<span>${esc(t.name)}</span>`).join('')}</div></div>` : ''}
     ${pdfSign()}</div>`;
 }
 function doPrint(html) { $('#printArea').innerHTML = html; setTimeout(() => window.print(), 300); }
