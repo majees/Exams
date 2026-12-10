@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>منصة توزيع المراقبين على لجان الاختبارات</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+:root{
+  --navy:#1e1b4b; --indigo:#4338ca; --indigo2:#6366f1; --teal:#0d9488; --teal-l:#ccfbf1;
+  --amber:#d97706; --amber-l:#fef3c7; --red:#dc2626; --red-l:#fee2e2; --green:#16a34a; --green-l:#dcfce7;
+  --bg:#f4f6fb; --card:#fff; --line:#e5e7f0; --text:#1f2937; --muted:#6b7280;
+  --radius:16px; --shadow:0 4px 20px rgba(30,27,75,.07);
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:'Tajawal',system-ui,sans-serif;background:var(--bg);color:var(--text);font-size:15px}
+button,input,select,textarea{font-family:inherit;font-size:15px}
+.top{background:linear-gradient(135deg,var(--navy),var(--indigo) 60%,var(--indigo2));color:#fff;padding:22px 28px 70px;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:14px}
+.logo{width:54px;height:54px;border-radius:14px;background:rgba(255,255,255,.15);display:grid;place-items:center;font-size:28px;backdrop-filter:blur(4px)}
+.brand h1{margin:0;font-size:22px;font-weight:800}
+.brand p{margin:2px 0 0;opacity:.85;font-size:14px}
+.sync{background:rgba(255,255,255,.15);padding:8px 14px;border-radius:999px;font-size:13px;display:flex;align-items:center;gap:8px}
+.dot{width:9px;height:9px;border-radius:50%;background:#a3e635}
+.dot.saving{background:#facc15}.dot.err{background:#f87171}
+.wrap{max-width:1250px;margin:-50px auto 40px;padding:0 18px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:16px}
+.stat{background:var(--card);border-radius:var(--radius);padding:16px 18px;box-shadow:var(--shadow);display:flex;align-items:center;gap:12px}
+.stat .ic{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font-size:22px}
+.stat b{font-size:24px;display:block;line-height:1}
+.stat span{color:var(--muted);font-size:13px}
+.banner{background:var(--amber-l);color:#92400e;border:1px solid #fcd34d;padding:10px 16px;border-radius:12px;margin-bottom:14px;font-size:14px}
+.tabs{display:flex;gap:6px;background:var(--card);padding:6px;border-radius:14px;box-shadow:var(--shadow);margin-bottom:18px;overflow-x:auto}
+.tabs button{flex:1;border:0;background:transparent;padding:11px 14px;border-radius:10px;cursor:pointer;color:var(--muted);font-weight:700;white-space:nowrap;transition:.2s}
+.tabs button.active{background:linear-gradient(135deg,var(--indigo),var(--indigo2));color:#fff;box-shadow:0 4px 12px rgba(67,56,202,.3)}
+.tabs button:hover:not(.active){background:#eef0fb;color:var(--indigo)}
+.tab{display:none;animation:fade .25s}
+.tab.active{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:20px;margin-bottom:16px}
+.card h2{margin:0 0 4px;font-size:18px;display:flex;align-items:center;gap:8px}
+.card .sub{color:var(--muted);font-size:13px;margin:0 0 16px}
+label{display:block;font-size:13px;font-weight:700;color:#374151;margin:10px 0 5px}
+input[type=text],input[type=number],input[type=date],input[type=time],select,textarea{width:100%;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:#fafbff;outline:none;transition:.15s}
+input:focus,select:focus,textarea:focus{border-color:var(--indigo2);background:#fff;box-shadow:0 0 0 3px rgba(99,102,241,.15)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+.row>*{flex:1;min-width:120px}
+.btn{border:0;padding:10px 18px;border-radius:10px;cursor:pointer;font-weight:700;display:inline-flex;align-items:center;gap:6px;justify-content:center;transition:.15s;white-space:nowrap}
+.btn:hover{transform:translateY(-1px)}
+.btn-p{background:linear-gradient(135deg,var(--indigo),var(--indigo2));color:#fff;box-shadow:0 4px 12px rgba(67,56,202,.25)}
+.btn-t{background:var(--teal);color:#fff}
+.btn-g{background:#eef0fb;color:var(--indigo)}
+.btn-d{background:var(--red-l);color:var(--red)}
+.btn-sm{padding:6px 10px;font-size:13px;border-radius:8px}
+.btn-lg{padding:14px 24px;font-size:16px}
+table{width:100%;border-collapse:collapse}
+th{background:#f3f4fb;color:#4b5563;font-size:13px;text-align:right;padding:10px;font-weight:700}
+td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr:hover td{background:#fafbff}
+.chip{display:inline-flex;align-items:center;gap:5px;background:#eef0fb;color:var(--indigo);padding:4px 10px;border-radius:999px;font-size:12.5px;margin:2px;font-weight:500}
+.chip.t{background:var(--teal-l);color:#115e59}
+.chip.r{background:var(--red-l);color:#991b1b}
+.chip.a{background:var(--amber-l);color:#92400e}
+.chip.g{background:var(--green-l);color:#166534}
+.chip button{border:0;background:none;cursor:pointer;color:inherit;padding:0;font-size:14px;line-height:1}
+.checks{display:flex;flex-wrap:wrap;gap:8px}
+.checks label{display:flex;align-items:center;gap:6px;margin:0;background:#fafbff;border:1.5px solid var(--line);padding:7px 12px;border-radius:10px;cursor:pointer;font-weight:500}
+.checks input{accent-color:var(--red)}
+.hint{font-size:12.5px;color:var(--muted);margin-top:4px}
+.empty{text-align:center;color:var(--muted);padding:30px 10px}
+.empty .big{font-size:40px;display:block;margin-bottom:6px}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin-top:14px}
+.rule{background:#f8f9ff;border:1px dashed #c7cbf0;border-radius:12px;padding:10px 12px;font-size:13px;color:#374151}
+.day{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);margin-bottom:18px;overflow:hidden}
+.day-h{background:linear-gradient(135deg,#eef0fb,#f8f9ff);padding:14px 20px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+.day-h h3{margin:0;font-size:18px;color:var(--navy)}
+.day-h .date{color:var(--muted);font-size:13px}
+.day-num{background:var(--indigo);color:#fff;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-weight:800}
+.day-b{padding:16px 20px}
+.duties{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}
+.duty{border-radius:12px;padding:12px;border:1.5px solid}
+.duty.bus{background:#fffbeb;border-color:#fcd34d}
+.duty.gate{background:#f0fdfa;border-color:#5eead4}
+.duty b{display:block;margin-bottom:6px}
+.slot select{min-width:180px;padding:7px 10px;font-size:14px}
+.slot select.emptyslot{border-color:var(--red);background:var(--red-l)}
+.sec-t{font-weight:800;font-size:14px;margin:14px 0 6px;color:#374151}
+.warn{background:var(--red-l);color:#991b1b;padding:8px 12px;border-radius:10px;font-size:13px;margin-top:8px}
+.notice{background:var(--amber-l);color:#92400e;padding:10px 14px;border-radius:12px;font-size:14px;margin-bottom:14px}
+.bar{height:8px;background:#eef0fb;border-radius:999px;overflow:hidden;min-width:80px}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--teal),var(--indigo2))}
+#toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(120px);background:var(--navy);color:#fff;padding:12px 22px;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.25);transition:.3s;z-index:99;font-weight:500}
+#toast.show{transform:translateX(-50%) translateY(0)}
+.exam-day{border:1.5px solid var(--line);border-radius:12px;margin-bottom:12px;overflow:hidden}
+.exam-day .h{background:#f8f9ff;padding:10px 14px;font-weight:800;color:var(--navy);display:flex;justify-content:space-between}
+.search{max-width:260px}
+@media(max-width:850px){.stats{grid-template-columns:1fr 1fr}.grid2,.duties{grid-template-columns:1fr}.top{padding:18px 16px 64px}}
+
+/* ===== الطباعة / PDF ===== */
+#printArea{display:none}
+@media print{
+  @page{size:A4;margin:10mm}
+  body{background:#fff}
+  #app,#toast{display:none!important}
+  #printArea{display:block}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+.page{page-break-after:always;break-after:page;font-size:13px;color:#111}
+.page:last-child{page-break-after:auto;break-after:auto}
+.p-head{background:linear-gradient(135deg,#1e1b4b,#4338ca);color:#fff;border-radius:14px;padding:16px 20px;display:flex;justify-content:space-between;align-items:center}
+.p-head h1{margin:0;font-size:22px}
+.p-head p{margin:3px 0 0;opacity:.9}
+.p-day{text-align:center;background:#fff;color:#1e1b4b;border-radius:12px;padding:8px 16px}
+.p-day b{display:block;font-size:20px}
+.p-exams{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.p-exam{border:1.5px solid #c7cbf0;background:#f5f6ff;border-radius:10px;padding:6px 12px}
+.p-exam b{color:#4338ca}
+.p-table{width:100%;border-collapse:collapse;margin-top:6px}
+.p-table th{background:#1e1b4b;color:#fff;padding:8px;border:1px solid #1e1b4b;font-size:12.5px}
+.p-table td{border:1px solid #cbd0e8;padding:8px;font-size:13px}
+.p-table tr:nth-child(even) td{background:#f7f8fd}
+.p-duties{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.p-duty{border-radius:10px;padding:10px 14px;border:1.5px solid}
+.p-box{border:1.5px solid #cbd0e8;border-radius:10px;padding:10px 14px;margin-top:10px}
+.p-box h4{margin:0 0 6px;color:#1e1b4b}
+.p-names{display:flex;flex-wrap:wrap;gap:6px}
+.p-names span{background:#eef0fb;padding:3px 10px;border-radius:999px;font-size:12px}
+.p-main td{padding:6px 8px;height:30px}
+.p-main td.c{text-align:center;width:34px}
+.p-main tr.p-sec td{font-weight:800;padding:5px 10px;height:auto;border-color:#cbd0e8}
+.p-main tr.p-sec.s1 td{background:#eef0fb!important;color:#1e1b4b}
+.p-main tr.p-sec.s2 td{background:#fef3c7!important;color:#92400e}
+.p-main tr.p-sec.s3 td{background:#dcfce7!important;color:#166534}
+.p-main tr{page-break-inside:avoid}
+.p-sign{display:flex;justify-content:space-between;margin-top:26px;padding:0 20px}
+.p-sign div{text-align:center;min-width:180px}
+.p-sign div i{display:block;border-top:1.5px dotted #555;margin-top:34px}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="top">
+    <div class="brand">
+      <div class="logo">📋</div>
+      <div>
+        <h1 id="hSchool">منصة توزيع المراقبين</h1>
+        <p>منصة توزيع المعلمين على لجان الاختبارات والمناوبة والاحتياط</p>
+      </div>
+    </div>
+    <div class="sync"><span class="dot" id="syncDot"></span><span id="syncText">جاري التحميل...</span></div>
+  </header>
+
+  <div class="wrap">
+    <div class="stats">
+      <div class="stat"><div class="ic" style="background:#eef0fb">👨‍🏫</div><div><b id="sTeachers">0</b><span>معلم</span></div></div>
+      <div class="stat"><div class="ic" style="background:#ccfbf1">🚪</div><div><b id="sComms">0</b><span>لجنة</span></div></div>
+      <div class="stat"><div class="ic" style="background:#fef3c7">📅</div><div><b id="sDays">0</b><span>يوم اختبار</span></div></div>
+      <div class="stat"><div class="ic" style="background:#fee2e2">📝</div><div><b id="sExams">0</b><span>اختبار</span></div></div>
+    </div>
+    <div class="banner" id="demoBanner" hidden>⚠️ <b>وضع تجريبي:</b> البيانات محفوظة في هذا المتصفح فقط. ضع إعدادات Firebase داخل الملف (firebaseConfig) لتُحفظ على السحابة.</div>
+
+    <nav class="tabs">
+      <button data-tab="settings" class="active">⚙️ الإعدادات واللجان</button>
+      <button data-tab="teachers">👨‍🏫 المعلمون</button>
+      <button data-tab="exams">📅 جدول الاختبارات</button>
+      <button data-tab="dist">🧩 التوزيع</button>
+      <button data-tab="fair">⚖️ العدالة والإحصائيات</button>
+    </nav>
+
+    <!-- ========== الإعدادات ========== -->
+    <section class="tab active" id="tab-settings">
+      <div class="grid2">
+        <div class="card">
+          <h2>🏫 بيانات المدرسة والاختبارات</h2>
+          <p class="sub">تظهر هذه البيانات في رأس ملف PDF</p>
+          <label>اسم المدرسة</label><input type="text" data-set="schoolName">
+          <label>عنوان الجدول</label><input type="text" data-set="examTitle">
+          <div class="row">
+            <div><label>العام الدراسي</label><input type="text" data-set="year"></div>
+            <div><label>اسم مدير المدرسة</label><input type="text" data-set="principal"></div>
+          </div>
+          <div class="row">
+            <div><label>أقصى عدد أيام مراقبة لكل معلم</label><input type="number" min="1" data-set="maxDays"></div>
+            <div><label>عدد المراقبين في كل لجنة</label><input type="number" min="1" max="4" data-set="perCommittee"></div>
+          </div>
+        </div>
+        <div class="card">
+          <h2>🎓 الصفوف</h2>
+          <p class="sub">كل صف تضيفه يصبح لجنة اختبار تلقائياً. يمكنك إضافة عدة صفوف مرة واحدة بفاصلة بينها</p>
+          <div class="row"><input type="text" id="gradeIn" placeholder="مثال: 7/1، 7/2، 7/3"><button class="btn btn-p" style="flex:0" data-act="addGrade">＋ إضافة</button></div>
+          <div id="gradesList" style="margin-top:12px"></div>
+          <h2 style="margin-top:22px">💾 النسخ الاحتياطي</h2>
+          <p class="sub">احفظ نسخة من بياناتك على جهازك أو استرجعها</p>
+          <div class="row">
+            <button class="btn btn-g" data-act="exportJson">⬇️ تنزيل نسخة</button>
+            <label class="btn btn-g" style="margin:0">⬆️ استرجاع نسخة<input type="file" id="importFile" accept=".json" hidden></label>
+          </div>
+          <div class="row" style="margin-top:10px">
+            <button class="btn btn-t" data-act="sample">✨ تعبئة بيانات تجريبية</button>
+            <button class="btn btn-d" data-act="resetAll">🗑️ مسح كل البيانات</button>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <h2>🚪 اللجان</h2>
+        <p class="sub">تُنشأ اللجان <b>تلقائياً</b> من الصفوف: كل صف = لجنة. يمكنك كتابة المكان لكل لجنة (اختياري)</p>
+        <div id="commsList" style="margin-top:6px"></div>
+      </div>
+    </section>
+
+    <!-- ========== المعلمون ========== -->
+    <section class="tab" id="tab-teachers">
+      <div class="card">
+        <h2 id="tFormTitle">➕ إضافة معلم</h2>
+        <p class="sub">أدخل اسم المعلم والمواد التي يدرّسها والصفوف التي لا يراقب فيها</p>
+        <input type="hidden" id="tId">
+        <div class="row">
+          <div><label>اسم المعلم</label><input type="text" id="tName" placeholder="الاسم الكامل"></div>
+          <div><label>المواد التي يدرّسها</label><input type="text" id="tSubjects" list="subjectsDL" placeholder="مثال: اللغة الإنجليزية، الرياضيات"><div class="hint">افصل بين المواد بفاصلة ( ، )</div></div>
+        </div>
+        <label>🚫 الصفوف التي لا يُسمح له بالمراقبة فيها</label>
+        <div class="checks" id="tGrades"></div>
+        <div class="row" style="margin-top:16px;justify-content:flex-start">
+          <button class="btn btn-p" style="flex:0" data-act="saveTeacher">💾 حفظ المعلم</button>
+          <button class="btn btn-g" style="flex:0" data-act="cancelTeacher" id="tCancel" hidden>إلغاء التعديل</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="toolbar"><h2>📋 قائمة المعلمين</h2>
+          <div class="row" style="flex:0 0 auto;flex-wrap:nowrap">
+            <button class="btn btn-g" data-act="teacherTemplate">📄 تنزيل نموذج Excel</button>
+            <label class="btn btn-t" style="margin:0">📥 استيراد من Excel<input type="file" id="teachersFile" accept=".xlsx,.xls,.csv" hidden></label>
+          </div>
+        </div>
+        <div class="hint" style="margin:8px 0 4px">ملف Excel بثلاثة أعمدة: <b>اسم المعلم</b> | <b>المواد</b> (افصل بينها بفاصلة) | <b>الصفوف الممنوعة</b> (اختياري). المعلم الموجود مسبقاً بنفس الاسم تُحدَّث بياناته.</div>
+        <div class="toolbar"><span></span><input type="text" class="search" id="tSearch" placeholder="🔍 بحث بالاسم أو المادة"></div>
+        <div id="teachersList" style="margin-top:12px"></div>
+      </div>
+    </section>
+
+    <!-- ========== الاختبارات ========== -->
+    <section class="tab" id="tab-exams">
+      <div class="card">
+        <h2>➕ إضافة اختبار</h2>
+        <p class="sub">أدخل كل اختبار: اليوم، الصف، المادة، وقت البداية، والمدة. مدة الاختبار تُستخدم لتوزيع المراقبة بعدالة</p>
+        <div class="row">
+          <div><label>التاريخ</label><input type="date" id="eDate"></div>
+          <div><label>الصف</label><select id="eGrade"></select><div class="hint">اختر «جميع الصفوف» لإضافة الاختبار لكل الصفوف مرة واحدة</div></div>
+          <div><label>المادة</label><input type="text" id="eSubject" list="subjectsDL" placeholder="اسم المادة"></div>
+          <div><label>وقت البداية</label><input type="time" id="eStart" value="08:00"></div>
+          <div><label>مدة الاختبار</label><select id="eDur"></select></div>
+          <button class="btn btn-p" style="flex:0" data-act="addExam">＋ إضافة</button>
+        </div>
+      </div>
+      <div class="card">
+        <h2>📅 جدول الاختبارات</h2>
+        <div id="examsList" style="margin-top:12px"></div>
+      </div>
+    </section>
+
+    <!-- ========== التوزيع ========== -->
+    <section class="tab" id="tab-dist">
+      <div class="card">
+        <div class="toolbar">
+          <div><h2>🧩 توزيع المراقبين</h2><p class="sub" style="margin:0" id="genInfo">لم يتم التوزيع بعد</p></div>
+          <div class="row" style="flex:0 0 auto;flex-wrap:nowrap">
+            <button class="btn btn-p btn-lg" data-act="generate">⚡ توزيع تلقائي</button>
+            <button class="btn btn-t btn-lg" data-act="printAll">🖨️ تصدير PDF</button>
+          </div>
+        </div>
+        <div class="rules">
+          <div class="rule">🚫 لا يراقب المعلم يوم اختبار مادته ولا يُكلّف بمناوبة أو احتياط</div>
+          <div class="rule">✍️ لا يراقب في اليوم التالي لاختبار مادته (للتصحيح) ولا يُكلّف بشيء</div>
+          <div class="rule">🎁 من كان اختبار مادته في اليوم الأخير يُعفى من المراقبة في اليوم الأول</div>
+          <div class="rule">⚖️ التوزيع حسب مجموع ساعات المراقبة لكل معلم مع حد أقصى للأيام</div>
+          <div class="rule">🚌 يومياً: معلم لمناوبة الحافلات، ومعلم للبوابة، والبقية احتياط</div>
+          <div class="rule">🔁 للتبديل اليدوي: اختر اسماً من القائمة، وإن كان له دور آخر في اليوم نفسه يتبادلان</div>
+        </div>
+      </div>
+      <div id="staleNotice"></div>
+      <div id="distList"></div>
+    </section>
+
+    <!-- ========== العدالة ========== -->
+    <section class="tab" id="tab-fair">
+      <div class="card">
+        <div class="toolbar"><h2>⚖️ ملخص التكليفات لكل معلم</h2><button class="btn btn-t" data-act="printFair">🖨️ طباعة الملخص</button></div>
+        <p class="sub">يُحسب من التوزيع الحالي (بما فيه تعديلاتك اليدوية)</p>
+        <div id="fairList"></div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<datalist id="subjectsDL"></datalist>
+<div id="printArea"></div>
+<div id="toast"></div>
+
+<script>
+/* =====================================================================
+   1) إعدادات Firebase — انسخ القيم من مشروعك في Firebase وضعها هنا
+   ===================================================================== */
+const firebaseConfig = {
+  apiKey: "AIzaSyCt8yi1Ms1W51AeIF-VqnDosdEYSAmggEI",
+  authDomain: "exam-proctors.firebaseapp.com",
+  projectId: "exam-proctors",
+  storageBucket: "exam-proctors.firebasestorage.app",
+  messagingSenderId: "799847297031",
+  appId: "1:799847297031:web:9209e324e02354548ffaa2"
+};
+/* ===================================================================== */
+const USE_FB = firebaseConfig.apiKey && !firebaseConfig.apiKey.includes('PASTE');
+let docRef = null;
+if (USE_FB) {
+  firebase.initializeApp(firebaseConfig);
+  docRef = firebase.firestore().collection('examPlatform').doc('main');
+}
+const LS_KEY = 'examPlatformData';
+
+const defaultState = () => ({
+  settings: { schoolName: 'مدرسة ...', examTitle: 'جدول توزيع المراقبين - اختبارات نهاية الفصل الدراسي الأول', year: '2026 / 2027', principal: '', maxDays: 4, perCommittee: 1 },
+  grades: [], committees: [], teachers: [], exams: [],
+  assignments: {}, generatedAt: null, stale: false
+});
+let state = defaultState();
+
+/* ---------- أدوات مساعدة ---------- */
+const $ = s => document.querySelector(s);
+const uid = () => Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-4);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const norm = s => String(s || '').trim().replace(/\s+/g, ' ').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').toLowerCase();
+const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const dObj = d => new Date(d + 'T00:00:00');
+const dayName = d => dObj(d).toLocaleDateString('ar-u-nu-latn', { weekday: 'long' });
+const fmtDate = d => dObj(d).toLocaleDateString('ar-u-nu-latn', { year: 'numeric', month: 'long', day: 'numeric' });
+function fmtDur(min) {
+  min = +min || 0; const h = Math.floor(min / 60), m = min % 60;
+  const hs = h === 0 ? '' : h === 1 ? 'ساعة' : h === 2 ? 'ساعتان' : h <= 10 ? h + ' ساعات' : h + ' ساعة';
+  const ms = m === 0 ? '' : m === 15 ? 'ربع' : m === 30 ? 'نصف' : m === 45 ? 'ثلاثة أرباع' : m + ' دقيقة';
+  if (!h) return m === 15 ? 'ربع ساعة' : m === 30 ? 'نصف ساعة' : m === 45 ? 'ثلاثة أرباع ساعة' : m + ' دقيقة';
+  return ms ? hs + ' و' + ms : hs;
+}
+const hoursNum = min => +(min / 60).toFixed(2);
+const teacher = id => state.teachers.find(t => t.id === id);
+const tName = id => teacher(id)?.name || '';
+const committee = id => state.committees.find(c => c.id === id);
+const hasSubject = (t, subj) => t.subjects.some(s => norm(s) === norm(subj));
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2600); }
+
+/* ---------- الحفظ والتحميل ---------- */
+function setSync(kind, text) { $('#syncDot').className = 'dot ' + kind; $('#syncText').textContent = text; }
+let saveTimer;
+function save(markStale) {
+  syncCommittees();
+  if (markStale && state.generatedAt) state.stale = true;
+  setSync('saving', 'جاري الحفظ...');
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(async () => {
+    const data = JSON.stringify(state);
+    try {
+      if (USE_FB) await docRef.set({ data, updatedAt: new Date().toISOString() });
+      else localStorage.setItem(LS_KEY, data);
+      setSync('', USE_FB ? 'محفوظ على السحابة ☁️' : 'محفوظ في المتصفح');
+    } catch (e) { console.error(e); setSync('err', 'تعذّر الحفظ!'); toast('تعذّر الحفظ، تحقق من الاتصال وقواعد Firebase'); }
+  }, 500);
+}
+async function load() {
+  try {
+    let raw = null;
+    if (USE_FB) { const s = await docRef.get(); if (s.exists) raw = s.data().data; }
+    else raw = localStorage.getItem(LS_KEY);
+    if (raw) state = Object.assign(defaultState(), JSON.parse(raw));
+    setSync('', USE_FB ? 'متصل بالسحابة ☁️' : 'وضع تجريبي');
+  } catch (e) { console.error(e); setSync('err', 'خطأ في الاتصال'); toast('تعذّر تحميل البيانات من Firebase'); }
+  $('#demoBanner').hidden = USE_FB;
+  renderAll();
+}
+
+/* ---------- منطق القواعد ---------- */
+function examDates() { return [...new Set(state.exams.map(e => e.date))].sort(); }
+function dayExams(date) { return state.exams.filter(e => e.date === date).sort((a, b) => (a.start || '').localeCompare(b.start || '')); }
+function gradeDurations(date) { const m = {}; dayExams(date).forEach(e => m[e.grade] = (m[e.grade] || 0) + (+e.duration || 0)); return m; }
+function examGroups(date) {
+  const m = new Map();
+  dayExams(date).forEach(e => { const k = norm(e.subject) + '|' + e.start + '|' + e.duration; if (!m.has(k)) m.set(k, { subject: e.subject, start: e.start, duration: e.duration, grades: [] }); m.get(k).grades.push(e.grade); });
+  return [...m.values()].map(g => ({ ...g, label: g.grades.length === state.grades.length && state.grades.length > 1 ? 'جميع الصفوف' : g.grades.join('، ') }));
+}
+function gradeSubjects(date, grade) { return dayExams(date).filter(e => e.grade === grade).map(e => e.subject).join(' + '); }
+
+/* حالة كل معلم في كل يوم:
+   blocked  = لا مراقبة ولا مناوبة ولا احتياط (يوم مادته أو يوم التصحيح)
+   noProctor = معفى من المراقبة فقط (مادته في اليوم الأخير، وهذا أول يوم) */
+function computeStatus() {
+  const dates = examDates(), st = {};
+  dates.forEach(d => st[d] = {});
+  state.teachers.forEach(t => {
+    const subjDates = dates.filter(d => state.exams.some(e => e.date === d && hasSubject(t, e.subject)));
+    dates.forEach((d, i) => {
+      let s = { blocked: false };
+      if (subjDates.includes(d)) s = { blocked: true, reason: 'يوم اختبار مادته' };
+      else if (i > 0 && subjDates.includes(dates[i - 1])) s = { blocked: true, reason: 'تصحيح (اليوم التالي لاختبار مادته)' };
+      else if (i === 0 && dates.length > 1 && subjDates.includes(dates[dates.length - 1])) s = { blocked: false, noProctor: true, reason: 'معفى من المراقبة: مادته في اليوم الأخير' };
+      st[d][t.id] = s;
+    });
+  });
+  return st;
+}
+
+function getDay(date) { return state.assignments[date] || (state.assignments[date] = { committees: {}, bus: null, gate: null }); }
+function getSlot(date, key) { const d = getDay(date); if (key === 'bus' || key === 'gate') return d[key] || null; const [, cid, k] = key.split(':'); return (d.committees[cid] || [])[+k] || null; }
+function setSlotRaw(date, key, tid) { const d = getDay(date); if (key === 'bus' || key === 'gate') { d[key] = tid; return; } const [, cid, k] = key.split(':'); (d.committees[cid] = d.committees[cid] || [])[+k] = tid; }
+function findSlotOf(date, tid) {
+  const d = getDay(date); if (d.bus === tid) return 'bus'; if (d.gate === tid) return 'gate';
+  for (const cid in d.committees) { if (!committee(cid)) continue; const arr = d.committees[cid]; for (let k = 0; k < arr.length; k++) if (arr[k] === tid) return `c:${cid}:${k}`; }
+  return null;
+}
+function canTake(date, key, tid, st) {
+  const s = st[date]?.[tid], t = teacher(tid); if (!s || !t || s.blocked) return false;
+  if (key.startsWith('c:')) { if (s.noProctor) return false; const c = committee(key.split(':')[1]); if (c && t.excludedGrades.includes(c.grade)) return false; }
+  return true;
+}
+function proctorDaysOf(tid) { return examDates().filter(d => state.assignments[d] && (findSlotOf(d, tid) || '').startsWith('c:')).length; }
+
+/* ---------- التوزيع التلقائي ---------- */
+function generate() {
+  syncCommittees();
+  const dates = examDates();
+  if (!dates.length) return toast('أضف جدول الاختبارات أولاً');
+  if (!state.teachers.length) return toast('أضف المعلمين أولاً');
+  if (state.generatedAt && !confirm('سيتم استبدال التوزيع الحالي وتعديلاتك اليدوية. هل تريد المتابعة؟')) return;
+  const st = computeStatus();
+  const L = {}; state.teachers.forEach(t => L[t.id] = { min: 0, days: 0, duty: 0 });
+  const max = +state.settings.maxDays || 99, per = Math.max(1, +state.settings.perCommittee || 1);
+  const asg = {}; let short = 0;
+  dates.forEach(date => {
+    const day = { committees: {}, bus: null, gate: null }; asg[date] = day;
+    const used = new Set(), durs = gradeDurations(date);
+    const comms = state.committees.filter(c => durs[c.grade]);
+    const eligible = c => state.teachers.filter(t => { const s = st[date][t.id]; return !s.blocked && !s.noProctor && !used.has(t.id) && !t.excludedGrades.includes(c.grade) && L[t.id].days < max; });
+    for (let k = 0; k < per; k++) {
+      const order = [...comms].sort((a, b) => eligible(a).length - eligible(b).length); // الأصعب أولاً
+      for (const c of order) {
+        const cand = shuffle(eligible(c)).sort((a, b) => L[a.id].min - L[b.id].min || L[a.id].days - L[b.id].days || L[a.id].duty - L[b.id].duty);
+        const t = cand[0]; day.committees[c.id] = day.committees[c.id] || [];
+        if (t) { day.committees[c.id][k] = t.id; used.add(t.id); L[t.id].days++; L[t.id].min += durs[c.grade]; }
+        else { day.committees[c.id][k] = null; short++; }
+      }
+    }
+    for (const key of ['bus', 'gate']) {
+      const free = shuffle(state.teachers.filter(t => !st[date][t.id].blocked && !used.has(t.id))).sort((a, b) => L[a.id].duty - L[b.id].duty || L[a.id].min - L[b.id].min);
+      if (free[0]) { day[key] = free[0].id; used.add(free[0].id); L[free[0].id].duty++; } else short++;
+    }
+  });
+  state.assignments = asg; state.generatedAt = new Date().toISOString(); state.stale = false;
+  save(); renderDist(); renderFair();
+  toast(short ? `تم التوزيع مع ${short} خانة فارغة (نقص معلمين)` : 'تم التوزيع بنجاح ✅');
+}
+
+/* ---------- التبديل اليدوي ---------- */
+function changeSlot(date, key, newTid) {
+  const old = getSlot(date, key); newTid = newTid || null; if (old === newTid) return;
+  const st = computeStatus();
+  if (newTid) {
+    const from = findSlotOf(date, newTid);
+    setSlotRaw(date, key, newTid);
+    if (from) {
+      if (old && canTake(date, from, old, st)) { setSlotRaw(date, from, old); toast(`تم التبديل بين ${tName(newTid)} و ${tName(old)}`); }
+      else { setSlotRaw(date, from, null); if (old) toast(`${tName(old)} لا يناسب الخانة الأخرى، فأصبحت فارغة`); }
+    } else toast('تم التعديل');
+    if (key.startsWith('c:') && proctorDaysOf(newTid) > (+state.settings.maxDays || 99)) toast(`تنبيه: ${tName(newTid)} تجاوز الحد الأقصى للأيام`);
+  } else setSlotRaw(date, key, null);
+  save(); renderDist(); renderFair();
+}
+
+/* ---------- العرض ---------- */
+/* اللجان = الصفوف (تُنشأ وتُحذف تلقائياً) */
+function syncCommittees() {
+  const keep = [];
+  state.grades.forEach(g => {
+    const c = state.committees.find(x => x.grade === g && !keep.includes(x));
+    if (c) { c.name = g; keep.push(c); } else keep.push({ id: uid(), name: g, grade: g, room: '' });
+  });
+  state.committees = keep;
+}
+function renderAll() {
+  syncCommittees();
+  renderHeader(); renderSettings(); renderGrades(); renderComms(); renderTeacherGrades(); renderTeachers();
+  renderExamForm(); renderExams(); renderDist(); renderFair(); renderSubjectsDL();
+}
+function renderHeader() {
+  $('#hSchool').textContent = state.settings.schoolName || 'منصة توزيع المراقبين';
+  $('#sTeachers').textContent = state.teachers.length; $('#sComms').textContent = state.committees.length;
+  $('#sDays').textContent = examDates().length; $('#sExams').textContent = state.exams.length;
+}
+function renderSettings() { document.querySelectorAll('[data-set]').forEach(i => i.value = state.settings[i.dataset.set] ?? ''); }
+function renderSubjectsDL() {
+  const set = new Set(); state.teachers.forEach(t => t.subjects.forEach(s => set.add(s))); state.exams.forEach(e => set.add(e.subject));
+  $('#subjectsDL').innerHTML = [...set].map(s => `<option value="${esc(s)}">`).join('');
+}
+function gradeOptions(sel) { return state.grades.map(g => `<option ${g === sel ? 'selected' : ''}>${esc(g)}</option>`).join('') || '<option value="">أضف الصفوف أولاً</option>'; }
+function renderGrades() {
+  $('#gradesList').innerHTML = state.grades.length ? state.grades.map((g, i) => `<span class="chip">${esc(g)} <button data-act="delGrade" data-i="${i}" title="حذف">✕</button></span>`).join('') : '<div class="hint">لا توجد صفوف بعد</div>';
+}
+function renderComms() {
+  if (!state.committees.length) { $('#commsList').innerHTML = '<div class="empty"><span class="big">🚪</span>أضف الصفوف وستظهر اللجان هنا تلقائياً</div>'; return; }
+  $('#commsList').innerHTML = `<table><thead><tr><th style="width:60px">م</th><th>اللجنة (الصف)</th><th>المكان (اختياري)</th></tr></thead><tbody>${state.committees.map((c, i) => `
+    <tr><td>${i + 1}</td><td><b>${esc(c.name)}</b></td>
+    <td><input type="text" value="${esc(c.room || '')}" data-cedit="room" data-id="${c.id}" placeholder="مثال: الطابق الأول"></td></tr>`).join('')}</tbody></table>`;
+}
+function renderTeacherGrades(checked = []) {
+  $('#tGrades').innerHTML = state.grades.length ? state.grades.map(g => `<label><input type="checkbox" value="${esc(g)}" ${checked.includes(g) ? 'checked' : ''}> ${esc(g)}</label>`).join('') : '<div class="hint">أضف الصفوف من تبويب الإعدادات</div>';
+}
+function renderTeachers() {
+  const q = norm($('#tSearch').value);
+  const list = state.teachers.filter(t => !q || norm(t.name).includes(q) || t.subjects.some(s => norm(s).includes(q)));
+  if (!state.teachers.length) { $('#teachersList').innerHTML = '<div class="empty"><span class="big">👨‍🏫</span>لم تتم إضافة معلمين بعد</div>'; return; }
+  $('#teachersList').innerHTML = `<table><thead><tr><th>#</th><th>اسم المعلم</th><th>المواد</th><th>لا يراقب في</th><th></th></tr></thead><tbody>${list.map((t, i) => `
+    <tr><td>${i + 1}</td><td><b>${esc(t.name)}</b></td>
+    <td>${t.subjects.map(s => `<span class="chip t">${esc(s)}</span>`).join('')}</td>
+    <td>${t.excludedGrades.map(g => `<span class="chip r">${esc(g)}</span>`).join('') || '<span class="hint">—</span>'}</td>
+    <td style="width:120px;white-space:nowrap"><button class="btn btn-g btn-sm" data-act="editTeacher" data-id="${t.id}">✏️</button> <button class="btn btn-d btn-sm" data-act="delTeacher" data-id="${t.id}">🗑️</button></td></tr>`).join('')}</tbody></table>`;
+}
+function renderExamForm() {
+  const sel = $('#eGrade').value || '__all__';
+  $('#eGrade').innerHTML = state.grades.length ? `<option value="__all__" ${sel === '__all__' ? 'selected' : ''}>✅ جميع الصفوف</option>` + gradeOptions(sel) : '<option value="">أضف الصفوف أولاً</option>';
+  if (!$('#eDur').options.length) { let h = ''; for (let m = 30; m <= 240; m += 15) h += `<option value="${m}" ${m === 90 ? 'selected' : ''}>${fmtDur(m)}</option>`; $('#eDur').innerHTML = h; }
+}
+function renderExams() {
+  const dates = examDates();
+  if (!dates.length) { $('#examsList').innerHTML = '<div class="empty"><span class="big">📅</span>لم تتم إضافة اختبارات بعد</div>'; return; }
+  $('#examsList').innerHTML = dates.map((d, i) => {
+    const ex = dayExams(d);
+    return `<div class="exam-day"><div class="h"><span>اليوم ${i + 1}: ${dayName(d)} — ${fmtDate(d)}</span><span class="hint">${ex.length} اختبار</span></div>
+    <table><tbody>${ex.map(e => {
+      const noComm = !state.committees.some(c => c.grade === e.grade);
+      const noTeacher = !state.teachers.some(t => hasSubject(t, e.subject));
+      return `<tr><td><span class="chip">${esc(e.grade)}</span></td><td><b>${esc(e.subject)}</b> ${noComm ? '<span class="chip r">لا توجد لجان لهذا الصف</span>' : ''} ${noTeacher ? '<span class="chip a">لا يوجد معلم لهذه المادة</span>' : ''}</td><td>🕗 ${esc(e.start || '')}</td><td>⏱️ ${fmtDur(e.duration)}</td>
+      <td style="width:60px"><button class="btn btn-d btn-sm" data-act="delExam" data-id="${e.id}">🗑️</button></td></tr>`;
+    }).join('')}</tbody></table></div>`;
+  }).join('');
+}
+
+function slotSelect(date, key, st, isComm) {
+  const cur = getSlot(date, key), max = +state.settings.maxDays || 99;
+  const opts = state.teachers.map(t => {
+    const s = st[date][t.id], ok = canTake(date, key, t.id, st);
+    let note = '';
+    if (s.blocked) note = ' ⛔ ' + s.reason;
+    else if (isComm && s.noProctor) note = ' ⛔ معفى من المراقبة';
+    else if (isComm && committee(key.split(':')[1]) && t.excludedGrades.includes(committee(key.split(':')[1]).grade)) note = ' ⛔ ممنوع في هذا الصف';
+    else {
+      const where = findSlotOf(date, t.id);
+      if (where && t.id !== cur) note = where === 'bus' ? ' (مناوبة الحافلات)' : where === 'gate' ? ' (مناوبة البوابة)' : ' (' + (committee(where.split(':')[1])?.name || 'لجنة') + ')';
+      else if (!where) note = ' (احتياط)';
+      if (isComm && t.id !== cur && proctorDaysOf(t.id) >= max) note += ' ⚠️ وصل الحد';
+    }
+    return `<option value="${t.id}" ${t.id === cur ? 'selected' : ''} ${!ok && t.id !== cur ? 'disabled' : ''}>${esc(t.name)}${note}</option>`;
+  }).join('');
+  return `<span class="slot"><select data-slot="${key}" data-date="${date}" class="${cur ? '' : 'emptyslot'}"><option value="">— فارغ —</option>${opts}</select></span>`;
+}
+
+function dayView(date, idx, st) {
+  const d = getDay(date), durs = gradeDurations(date), per = Math.max(1, +state.settings.perCommittee || 1);
+  const comms = state.committees.filter(c => durs[c.grade]);
+  const assigned = new Set();
+  comms.forEach(c => (d.committees[c.id] || []).forEach(x => x && assigned.add(x)));
+  if (d.bus) assigned.add(d.bus); if (d.gate) assigned.add(d.gate);
+  const blocked = state.teachers.filter(t => st[date][t.id]?.blocked);
+  const exemptP = state.teachers.filter(t => st[date][t.id]?.noProctor);
+  const reserve = state.teachers.filter(t => !st[date][t.id]?.blocked && !assigned.has(t.id));
+  let empty = 0;
+  const rows = comms.map(c => {
+    const cells = [];
+    for (let k = 0; k < per; k++) { const key = `c:${c.id}:${k}`; if (!getSlot(date, key)) empty++; cells.push(slotSelect(date, key, st, true)); }
+    return `<tr><td><b>${esc(c.name)}</b></td><td>${esc(gradeSubjects(date, c.grade))} <span class="hint">(${fmtDur(durs[c.grade])})</span></td><td>${esc(c.room || '—')}</td><td>${cells.join(' ')}</td></tr>`;
+  }).join('');
+  if (!d.bus) empty++; if (!d.gate) empty++;
+  return `<div class="day">
+    <div class="day-h"><div style="display:flex;gap:12px;align-items:center"><div class="day-num">${idx + 1}</div><div><h3>${dayName(date)}</h3><div class="date">${fmtDate(date)}</div></div></div>
+      <div>${examGroups(date).map(g => `<span class="chip">${esc(g.subject)}: ${esc(g.label)}</span>`).join('')}</div>
+      <button class="btn btn-g btn-sm" data-act="printDay" data-date="${date}">🖨️ طباعة هذا اليوم</button></div>
+    <div class="day-b">
+      ${comms.length ? `<table><thead><tr><th>اللجنة (الصف)</th><th>المادة</th><th>المكان</th><th>المراقب</th></tr></thead><tbody>${rows}</tbody></table>` : '<div class="warn">لا توجد لجان للصفوف التي لديها اختبار في هذا اليوم</div>'}
+      <div class="duties">
+        <div class="duty bus"><b>🚌 مناوبة الحافلات</b>${slotSelect(date, 'bus', st, false)}</div>
+        <div class="duty gate"><b>🚪 مناوبة البوابة الرئيسية</b>${slotSelect(date, 'gate', st, false)}</div>
+      </div>
+      <div class="sec-t">🧍 المعلمون الاحتياط (${reserve.length})</div>
+      <div>${reserve.map(t => `<span class="chip g">${esc(t.name)}${st[date][t.id].noProctor ? ' 🎁' : ''}</span>`).join('') || '<span class="hint">لا يوجد</span>'}</div>
+      ${blocked.length ? `<div class="sec-t">⛔ غير مكلّفين اليوم (${blocked.length})</div><div>${blocked.map(t => `<span class="chip r" title="${esc(st[date][t.id].reason)}">${esc(t.name)} — ${esc(st[date][t.id].reason)}</span>`).join('')}</div>` : ''}
+      ${exemptP.length ? `<div class="hint" style="margin-top:6px">🎁 معفى من المراقبة اليوم (مادته في اليوم الأخير): ${exemptP.map(t => esc(t.name)).join('، ')}</div>` : ''}
+      ${empty ? `<div class="warn">⚠️ يوجد ${empty} خانة فارغة في هذا اليوم — أضف معلمين أو خفّف القيود أو ارفع الحد الأقصى للأيام</div>` : ''}
+    </div></div>`;
+}
+function renderDist() {
+  renderHeader();
+  const dates = examDates();
+  $('#genInfo').textContent = state.generatedAt ? 'آخر توزيع: ' + new Date(state.generatedAt).toLocaleString('ar-u-nu-latn') : 'لم يتم التوزيع بعد — اضغط «توزيع تلقائي»';
+  $('#staleNotice').innerHTML = state.stale ? '<div class="notice">⚠️ عدّلت بيانات المعلمين أو الاختبارات أو اللجان بعد آخر توزيع. يُنصح بإعادة التوزيع.</div>' : '';
+  if (!state.generatedAt || !dates.length) { $('#distList').innerHTML = '<div class="card empty"><span class="big">🧩</span>أدخل الصفوف واللجان والمعلمين والاختبارات ثم اضغط «توزيع تلقائي»</div>'; return; }
+  const st = computeStatus();
+  $('#distList').innerHTML = dates.map((d, i) => dayView(d, i, st)).join('');
+}
+function fairData() {
+  const dates = examDates(), st = computeStatus();
+  return state.teachers.map(t => {
+    const r = { t, days: 0, min: 0, bus: 0, gate: 0, reserve: 0, off: 0 };
+    dates.forEach(d => {
+      if (!state.assignments[d]) return;
+      const s = st[d][t.id]; if (s.blocked) { r.off++; return; }
+      const w = findSlotOf(d, t.id);
+      if (!w) r.reserve++;
+      else if (w === 'bus') r.bus++;
+      else if (w === 'gate') r.gate++;
+      else { r.days++; r.min += gradeDurations(d)[committee(w.split(':')[1]).grade] || 0; }
+    });
+    return r;
+  });
+}
+function renderFair() {
+  if (!state.generatedAt) { $('#fairList').innerHTML = '<div class="empty"><span class="big">⚖️</span>سيظهر الملخص بعد التوزيع</div>'; return; }
+  const data = fairData(), maxMin = Math.max(1, ...data.map(r => r.min)), max = +state.settings.maxDays || 99;
+  $('#fairList').innerHTML = `<table><thead><tr><th>المعلم</th><th>أيام المراقبة</th><th>ساعات المراقبة</th><th></th><th>🚌 حافلات</th><th>🚪 بوابة</th><th>احتياط</th><th>أيام بلا تكليف</th></tr></thead><tbody>${data.sort((a, b) => b.min - a.min).map(r => `
+    <tr><td><b>${esc(r.t.name)}</b></td><td>${r.days > max ? `<span class="chip r">${r.days} تجاوز</span>` : r.days}</td><td>${fmtDur(r.min) || '—'}</td>
+    <td style="width:140px"><div class="bar"><i style="width:${r.min / maxMin * 100}%"></i></div></td><td>${r.bus}</td><td>${r.gate}</td><td>${r.reserve}</td><td>${r.off}</td></tr>`).join('')}</tbody></table>`;
+}
+
+/* ---------- PDF (عبر نافذة الطباعة) ---------- */
+function pdfHead(date, idx) {
+  const s = state.settings;
+  return `<div class="p-head"><div><h1>${esc(s.schoolName)}</h1><p>${esc(s.examTitle)}</p><p>العام الدراسي: ${esc(s.year)}</p></div>
+    ${date ? `<div class="p-day"><small>اليوم ${idx + 1}</small><b>${dayName(date)}</b><small>${fmtDate(date)}</small></div>` : ''}</div>`;
+}
+function pdfSign() { return `<div class="p-sign"><div>رئيس لجنة الاختبارات<i></i></div><div>مدير المدرسة${state.settings.principal ? ': ' + esc(state.settings.principal) : ''}<i></i></div></div>`; }
+function pdfDay(date, idx, st) {
+  const d = getDay(date), durs = gradeDurations(date), per = Math.max(1, +state.settings.perCommittee || 1);
+  const comms = state.committees.filter(c => durs[c.grade]);
+  const assigned = new Set(); comms.forEach(c => (d.committees[c.id] || []).forEach(x => x && assigned.add(x))); if (d.bus) assigned.add(d.bus); if (d.gate) assigned.add(d.gate);
+  const reserve = state.teachers.filter(t => !st[date][t.id]?.blocked && !assigned.has(t.id));
+  const blocked = state.teachers.filter(t => st[date][t.id]?.blocked);
+  let n = 0;
+  const row = (name, place) => `<tr><td class="c">${++n}</td><td><b>${esc(name || '—')}</b></td><td>${place}</td><td class="sig"></td><td class="note"></td></tr>`;
+  const sec = (title, cls) => `<tr class="p-sec ${cls}"><td colspan="5">${title}</td></tr>`;
+  let rows = sec('👁️ المراقبون', 's1');
+  comms.forEach(c => { for (let k = 0; k < per; k++) rows += row(tName(getSlot(date, `c:${c.id}:${k}`)), `لجنة ${esc(c.name)}${c.room ? ` <small>(${esc(c.room)})</small>` : ''}`); });
+  rows += sec('🛡️ المناوبة', 's2');
+  rows += row(tName(d.bus), 'مناوبة الحافلات') + row(tName(d.gate), 'مناوبة البوابة الرئيسية');
+  if (reserve.length) { rows += sec('🧍 الاحتياط', 's3'); reserve.forEach(t => rows += row(t.name, 'احتياط')); }
+  return `<div class="page">${pdfHead(date, idx)}
+    <div class="p-exams">${examGroups(date).map(g => `<div class="p-exam"><b>${esc(g.subject)}</b> — ${esc(g.label)} <small>(${esc(g.start || '')} • ${fmtDur(g.duration)})</small></div>`).join('')}</div>
+    <table class="p-table p-main"><thead><tr><th style="width:34px">م</th><th>اسم المعلم</th><th>اللجنة / التكليف</th><th style="width:110px">التوقيع</th><th style="width:150px">ملاحظات</th></tr></thead><tbody>${rows}</tbody></table>
+    ${blocked.length ? `<div class="p-box"><h4>⛔ معفون اليوم (اختبار المادة / التصحيح)</h4><div class="p-names">${blocked.map(t => `<span>${esc(t.name)}</span>`).join('')}</div></div>` : ''}
+    ${pdfSign()}</div>`;
+}
+function doPrint(html) { $('#printArea').innerHTML = html; setTimeout(() => window.print(), 300); }
+function printDates(dates) {
+  if (!state.generatedAt) return toast('قم بالتوزيع أولاً');
+  const st = computeStatus(), all = examDates();
+  doPrint(dates.map(d => pdfDay(d, all.indexOf(d), st)).join(''));
+}
+function printFair() {
+  if (!state.generatedAt) return toast('قم بالتوزيع أولاً');
+  const data = fairData().sort((a, b) => a.t.name.localeCompare(b.t.name, 'ar'));
+  doPrint(`<div class="page">${pdfHead()}<h3 style="color:#1e1b4b">ملخص تكليفات المعلمين</h3><table class="p-table"><thead><tr><th>م</th><th>المعلم</th><th>أيام المراقبة</th><th>ساعات المراقبة</th><th>حافلات</th><th>بوابة</th><th>احتياط</th></tr></thead><tbody>${data.map((r, i) => `<tr><td>${i + 1}</td><td>${esc(r.t.name)}</td><td>${r.days}</td><td>${fmtDur(r.min) || '—'}</td><td>${r.bus}</td><td>${r.gate}</td><td>${r.reserve}</td></tr>`).join('')}</tbody></table>${pdfSign()}</div>`);
+}
+
+/* ---------- بيانات تجريبية ---------- */
+function sampleData() {
+  const s = defaultState();
+  s.settings.schoolName = 'مدرسة النموذجية للتعليم الأساسي (5-7)';
+  s.grades = ['5/1', '5/2', '5/3', '6/1', '6/2', '6/3', '7/1', '7/2', '7/3'];
+  const T = [['أحمد السالمي', 'اللغة العربية'], ['خالد الحارثي', 'اللغة العربية'], ['سعيد البلوشي', 'الرياضيات'], ['ناصر الكندي', 'الرياضيات'], ['محمد الهنائي', 'اللغة الإنجليزية'], ['يوسف العبري', 'اللغة الإنجليزية'], ['حمد الشكيلي', 'العلوم'], ['سالم الرواحي', 'العلوم'], ['علي المعمري', 'التربية الإسلامية'], ['راشد الغافري', 'الدراسات الاجتماعية'], ['هلال الوهيبي', 'تقنية المعلومات'], ['مازن الريامي', 'الفنون التشكيلية'], ['عبدالله الحبسي', 'الرياضة المدرسية'], ['فهد اليحيائي', 'المهارات الحياتية'], ['بدر السعدي', 'الموسيقى'], ['ماجد الجابري', 'الدراسات الاجتماعية']];
+  T.forEach(([n, sub], i) => s.teachers.push({ id: uid(), name: n, subjects: [sub], excludedGrades: i === 4 ? ['7/1', '7/2', '7/3'] : [] }));
+  const base = new Date(); base.setDate(base.getDate() + 7);
+  const plan = [['اللغة العربية'], ['الرياضيات'], ['العلوم'], ['التربية الإسلامية'], ['الدراسات الاجتماعية'], ['اللغة الإنجليزية']];
+  let day = 0;
+  plan.forEach(([sub]) => {
+    while ([5, 6].includes(base.getDay())) base.setDate(base.getDate() + 1); // تخطي الجمعة والسبت
+    const date = base.toISOString().slice(0, 10);
+    s.grades.forEach(g => s.exams.push({ id: uid(), date, grade: g, subject: sub, start: '08:00', duration: sub === 'التربية الإسلامية' ? 60 : 90 }));
+    base.setDate(base.getDate() + 1); day++;
+  });
+  return s;
+}
+
+/* ---------- استيراد المعلمين من Excel ---------- */
+function importTeachers(file) {
+  if (!window.XLSX) return toast('تعذّر تحميل مكتبة Excel، تحقق من الإنترنت');
+  const r = new FileReader();
+  r.onload = () => {
+    try {
+      const wb = XLSX.read(new Uint8Array(r.result), { type: 'array' });
+      const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '' });
+      const split = v => String(v || '').split(/[,،;\n]/).map(x => x.trim()).filter(Boolean);
+      let start = 0; if (rows[0] && /اسم|name|المعلم/i.test(String(rows[0][0]))) start = 1; // تخطي صف العناوين
+      let added = 0, updated = 0, newGrades = 0;
+      rows.slice(start).forEach(row => {
+        const name = String(row[0] || '').trim(); if (!name) return;
+        const subjects = split(row[1]), excludedGrades = split(row[2]);
+        excludedGrades.forEach(g => { if (!state.grades.includes(g)) { state.grades.push(g); newGrades++; } });
+        const ex = state.teachers.find(t => norm(t.name) === norm(name));
+        if (ex) { ex.subjects = subjects; ex.excludedGrades = excludedGrades; updated++; }
+        else { state.teachers.push({ id: uid(), name, subjects, excludedGrades }); added++; }
+      });
+      if (!added && !updated) return toast('لم أجد أسماء معلمين في الملف');
+      save(true); renderAll();
+      toast(`المعلمون المضافون: ${added} — المحدَّثون: ${updated}` + (newGrades ? ` — صفوف جديدة: ${newGrades}` : ''));
+    } catch (e) { console.error(e); toast('تعذّرت قراءة الملف، تأكد أنه Excel أو CSV'); }
+  };
+  r.readAsArrayBuffer(file);
+}
+
+/* ---------- الأحداث ---------- */
+document.querySelector('.tabs').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('active', x === b));
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.id === 'tab-' + b.dataset.tab));
+});
+document.addEventListener('input', e => {
+  const el = e.target;
+  if (el.dataset.set) { state.settings[el.dataset.set] = el.type === 'number' ? +el.value : el.value; renderHeader(); save(['maxDays', 'perCommittee'].includes(el.dataset.set)); }
+  if (el.dataset.cedit) { const c = committee(el.dataset.id); if (c) { c[el.dataset.cedit] = el.value; save(); } }
+  if (el.id === 'tSearch') renderTeachers();
+});
+document.addEventListener('change', e => {
+  const el = e.target;
+  if (el.dataset.slot) changeSlot(el.dataset.date, el.dataset.slot, el.value);
+  if (el.id === 'teachersFile' && el.files[0]) { importTeachers(el.files[0]); el.value = ''; }
+  if (el.id === 'importFile' && el.files[0]) {
+    const r = new FileReader();
+    r.onload = () => { try { state = Object.assign(defaultState(), JSON.parse(r.result)); save(); renderAll(); toast('تم استرجاع النسخة ✅'); } catch { toast('الملف غير صالح'); } el.value = ''; };
+    r.readAsText(el.files[0]);
+  }
+});
+function resetTeacherForm() { $('#tId').value = ''; $('#tName').value = ''; $('#tSubjects').value = ''; renderTeacherGrades(); $('#tFormTitle').textContent = '➕ إضافة معلم'; $('#tCancel').hidden = true; }
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const a = b.dataset.act, id = b.dataset.id;
+  switch (a) {
+    case 'addGrade': {
+      const vals = $('#gradeIn').value.split(/[,،\n]/).map(x => x.trim()).filter(Boolean); if (!vals.length) return;
+      const nw = vals.filter(v => !state.grades.includes(v)); if (!nw.length) return toast('الصف موجود');
+      state.grades.push(...nw); $('#gradeIn').value = ''; save(true); renderAll(); toast(`تمت إضافة ${nw.length} صف/لجنة`); break;
+    }
+    case 'delGrade': { const g = state.grades[+b.dataset.i]; if (!confirm(`حذف الصف «${g}» ولجنته؟`)) return; state.grades.splice(+b.dataset.i, 1); state.committees = state.committees.filter(c => c.grade !== g); save(true); renderAll(); break; }
+    case 'saveTeacher': {
+      const name = $('#tName').value.trim(); if (!name) return toast('اكتب اسم المعلم');
+      const subjects = $('#tSubjects').value.split(/[,،\n]/).map(s => s.trim()).filter(Boolean);
+      const excludedGrades = [...document.querySelectorAll('#tGrades input:checked')].map(i => i.value);
+      const tid = $('#tId').value;
+      if (tid) Object.assign(teacher(tid), { name, subjects, excludedGrades });
+      else state.teachers.push({ id: uid(), name, subjects, excludedGrades });
+      save(true); resetTeacherForm(); renderTeachers(); renderHeader(); renderSubjectsDL(); toast('تم حفظ المعلم ✅'); break;
+    }
+    case 'editTeacher': {
+      const t = teacher(id); $('#tId').value = t.id; $('#tName').value = t.name; $('#tSubjects').value = t.subjects.join('، ');
+      renderTeacherGrades(t.excludedGrades); $('#tFormTitle').textContent = '✏️ تعديل: ' + t.name; $('#tCancel').hidden = false; window.scrollTo({ top: 0, behavior: 'smooth' }); break;
+    }
+    case 'cancelTeacher': resetTeacherForm(); break;
+    case 'delTeacher': if (!confirm(`حذف المعلم «${tName(id)}»؟`)) return; state.teachers = state.teachers.filter(t => t.id !== id); save(true); renderTeachers(); renderHeader(); renderDist(); break;
+    case 'addExam': {
+      const date = $('#eDate').value, g = $('#eGrade').value, subject = $('#eSubject').value.trim(), start = $('#eStart').value, duration = +$('#eDur').value;
+      if (!date || !g || !subject || !duration) return toast('أكمل بيانات الاختبار');
+      const grades = g === '__all__' ? state.grades : [g];
+      let added = 0;
+      grades.forEach(grade => {
+        if (state.exams.some(x => x.date === date && x.grade === grade && norm(x.subject) === norm(subject))) return;
+        state.exams.push({ id: uid(), date, grade, subject, start, duration }); added++;
+      });
+      if (!added) return toast('هذا الاختبار مضاف مسبقاً');
+      $('#eSubject').value = '';
+      save(true); renderExams(); renderHeader(); renderSubjectsDL(); toast(added > 1 ? `تمت إضافة الاختبار لـ ${added} صفوف` : 'تمت إضافة الاختبار'); break;
+    }
+    case 'delExam': state.exams = state.exams.filter(x => x.id !== id); save(true); renderExams(); renderHeader(); break;
+    case 'teacherTemplate': {
+      if (!window.XLSX) return toast('تعذّر تحميل مكتبة Excel، تحقق من الإنترنت');
+      const rows = [['اسم المعلم', 'المواد', 'الصفوف الممنوعة'], ['أحمد السالمي', 'اللغة العربية', ''], ['سعيد البلوشي', 'الرياضيات، العلوم', 'الصف السابع']];
+      const ws = XLSX.utils.aoa_to_sheet(rows); ws['!cols'] = [{ wch: 28 }, { wch: 34 }, { wch: 30 }]; ws['!views'] = [{ RTL: true }];
+      const wb = XLSX.utils.book_new(); wb.Workbook = { Views: [{ RTL: true }] }; XLSX.utils.book_append_sheet(wb, ws, 'المعلمون');
+      XLSX.writeFile(wb, 'نموذج-المعلمين.xlsx'); break;
+    }
+    case 'generate': generate(); break;
+    case 'printAll': printDates(examDates()); break;
+    case 'printDay': printDates([b.dataset.date]); break;
+    case 'printFair': printFair(); break;
+    case 'exportJson': {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const l = document.createElement('a'); l.href = URL.createObjectURL(blob); l.download = 'نسخة-توزيع-المراقبين.json'; l.click(); break;
+    }
+    case 'sample': if (!confirm('سيتم استبدال بياناتك الحالية ببيانات تجريبية. متابعة؟')) return; state = sampleData(); save(); renderAll(); toast('تمت تعبئة بيانات تجريبية — اذهب لتبويب التوزيع'); break;
+    case 'resetAll': if (!confirm('هل أنت متأكد من مسح كل البيانات نهائياً؟')) return; state = defaultState(); save(); renderAll(); toast('تم مسح البيانات'); break;
+  }
+});
+$('#gradeIn').addEventListener('keydown', e => { if (e.key === 'Enter') $('[data-act=addGrade]').click(); });
+
+load();
+</script>
+</body>
+</html>
