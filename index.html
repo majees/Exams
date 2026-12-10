@@ -120,6 +120,8 @@ tr:hover td{background:#fafbff}
 .card.danger{border:2px solid #fecaca;background:linear-gradient(180deg,#fff,#fff5f5)}
 .card.danger h2{color:var(--red)}
 .btn-danger{background:var(--red);color:#fff;box-shadow:0 4px 12px rgba(220,38,38,.25)}
+.maxsel{padding:6px 8px;font-size:13px}
+.maxsel.custom{border-color:var(--amber);background:var(--amber-l);font-weight:700;color:#92400e}
 /* ===== الطباعة / PDF ===== */
 #printArea{display:none}
 @media print{
@@ -179,7 +181,7 @@ tr:hover td{background:#fafbff}
         <p>منصة توزيع المعلمين على لجان الاختبارات والمناوبة والاحتياط</p>
       </div>
     </div>
-    <div style="display:flex;gap:8px;align-items:center"><span class="ver">الإصدار 10</span><div class="sync"><span class="dot" id="syncDot"></span><span id="syncText">جاري التحميل...</span></div></div>
+    <div style="display:flex;gap:8px;align-items:center"><span class="ver">الإصدار 11</span><div class="sync"><span class="dot" id="syncDot"></span><span id="syncText">جاري التحميل...</span></div></div>
   </header>
 
   <div class="wrap">
@@ -389,7 +391,14 @@ const teacher = id => state.teachers.find(t => t.id === id);
 const tName = id => teacher(id)?.name || '';
 const committee = id => state.committees.find(c => c.id === id);
 const hasSubject = (t, subj) => t.subjects.some(s => norm(s) === norm(subj));
-const maxOf = t => (t && +t.maxDays) || +state.settings.maxDays || 99;
+const hasMax = t => t && t.maxDays !== null && t.maxDays !== undefined && t.maxDays !== '';
+const maxOf = t => hasMax(t) ? +t.maxDays : (+state.settings.maxDays || 99);
+function maxSelect(t) {
+  const n = Math.max(10, examDates().length), cur = hasMax(t) ? +t.maxDays : '';
+  let h = `<option value="" ${cur === '' ? 'selected' : ''}>الافتراضي (${state.settings.maxDays || '—'})</option>`;
+  for (let i = 0; i <= n; i++) h += `<option value="${i}" ${cur === i ? 'selected' : ''}>${i === 0 ? '0 — لا يراقب' : i + (i === 1 ? ' يوم' : i === 2 ? ' يومان' : i <= 10 ? ' أيام' : ' يوماً')}</option>`;
+  return `<select class="maxsel ${cur === '' ? '' : 'custom'}" data-max="${t.id}">${h}</select>`;
+}
 function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 3000); }
 
 /* ---------- الحفظ والتحميل ---------- */
@@ -607,11 +616,11 @@ function renderTeachers() {
   const q = norm($('#tSearch').value);
   if (!state.teachers.length) { $('#teachersList').innerHTML = '<div class="empty"><span class="big">👨‍🏫</span>لم تتم إضافة معلمين بعد</div>'; return; }
   const list = state.teachers.filter(t => !q || norm(t.name).includes(q) || t.subjects.some(s => norm(s).includes(q)));
-  $('#teachersList').innerHTML = `<table><thead><tr><th>#</th><th>اسم المعلم</th><th>المواد</th><th>لا يراقب في</th><th>حد الأيام</th><th>الإعفاءات</th><th></th></tr></thead><tbody>${list.map((t, i) => `
+  $('#teachersList').innerHTML = `<table><thead><tr><th>#</th><th>اسم المعلم</th><th>المواد</th><th>لا يراقب في</th><th>الحد الأقصى لأيام المراقبة</th><th>الإعفاءات</th><th></th></tr></thead><tbody>${list.map((t, i) => `
     <tr><td>${i + 1}</td><td><b>${esc(t.name)}</b></td>
     <td>${t.subjects.map(s => `<span class="chip t">${esc(s)}</span>`).join('')}</td>
     <td>${t.excludedGrades.map(g => `<span class="chip r">${esc(g)}</span>`).join('') || '<span class="hint">—</span>'}</td>
-    <td>${t.maxDays ? `<span class="chip a">${t.maxDays}</span>` : `<span class="hint">${state.settings.maxDays || '—'}</span>`}</td>
+    <td style="width:170px">${maxSelect(t)}</td>
     <td>${t.noDuty ? '<span class="chip a">🚌🚪 بلا مناوبة</span>' : ''}${t.offDays.filter(d => examDates().includes(d)).sort().map(d => `<span class="chip r">🌙 ${shortDate(d)}</span>`).join('') || (t.noDuty ? '' : '<span class="hint">—</span>')}</td>
     <td style="width:110px;white-space:nowrap"><button class="btn btn-g btn-sm" data-act="editTeacher" data-id="${t.id}">✏️</button> <button class="btn btn-d btn-sm" data-act="delTeacher" data-id="${t.id}">🗑️</button></td></tr>`).join('')}</tbody></table>`;
 }
@@ -732,8 +741,8 @@ function fairData() {
 function renderFair() {
   if (!distDates().length) { $('#fairList').innerHTML = '<div class="empty"><span class="big">⚖️</span>سيظهر الملخص بعد توزيع أول يوم</div>'; return; }
   const data = fairData(), maxMin = Math.max(1, ...data.map(r => r.min));
-  $('#fairList').innerHTML = `<table><thead><tr><th>المعلم</th><th>أيام المراقبة</th><th>ساعات المراقبة</th><th></th><th>🚌 حافلات</th><th>🚪 بوابة</th><th>احتياط</th><th>أيام بلا تكليف</th></tr></thead><tbody>${data.sort((a, b) => b.min - a.min).map(r => `
-    <tr><td><b>${esc(r.t.name)}</b>${r.t.noDuty ? ' <span class="chip a">بلا مناوبة</span>' : ''}</td><td>${r.days > maxOf(r.t) ? `<span class="chip r">${r.days} / ${maxOf(r.t)} تجاوز</span>` : `${r.days} <span class="hint">/ ${maxOf(r.t)}</span>`}</td><td>${fmtDur(r.min) || '—'}</td>
+  $('#fairList').innerHTML = `<table><thead><tr><th>المعلم</th><th>أيام المراقبة</th><th>الحد الأقصى</th><th>ساعات المراقبة</th><th></th><th>🚌 حافلات</th><th>🚪 بوابة</th><th>احتياط</th><th>أيام بلا تكليف</th></tr></thead><tbody>${data.sort((a, b) => b.min - a.min).map(r => `
+    <tr><td><b>${esc(r.t.name)}</b>${r.t.noDuty ? ' <span class="chip a">بلا مناوبة</span>' : ''}</td><td>${r.days > maxOf(r.t) ? `<span class="chip r">${r.days} تجاوز</span>` : r.days}</td><td style="width:170px">${maxSelect(r.t)}</td><td>${fmtDur(r.min) || '—'}</td>
     <td style="width:140px"><div class="bar"><i style="width:${r.min / maxMin * 100}%"></i></div></td><td>${r.bus}</td><td>${r.gate}</td><td>${r.reserve}</td><td>${r.off}</td></tr>`).join('')}</tbody></table>`;
 }
 
@@ -827,7 +836,7 @@ function importTeachers(file) {
       let added = 0, updated = 0, newGrades = 0;
       rows.slice(start).forEach(row => {
         const name = String(row[0] || '').trim(); if (!name) return;
-        const data = { subjects: split(row[1]), excludedGrades: split(row[2]), noDuty: yes(row[3]), maxDays: +row[4] || null };
+        const data = { subjects: split(row[1]), excludedGrades: split(row[2]), noDuty: yes(row[3]), maxDays: String(row[4]).trim() === '' || isNaN(+row[4]) ? null : +row[4] };
         data.excludedGrades.forEach(g => { if (!state.grades.includes(g)) { state.grades.push(g); newGrades++; } });
         const ex = state.teachers.find(t => norm(t.name) === norm(name));
         if (ex) { Object.assign(ex, data); updated++; }
@@ -857,6 +866,7 @@ document.addEventListener('change', e => {
   const el = e.target;
   if (el.dataset.slot) changeSlot(el.dataset.date, el.dataset.slot, el.value);
   if (el.dataset.absent && el.value) { const t = teacher(el.value); if (confirm(`تسجيل غياب/إعفاء ${t.name} في هذا اليوم؟`)) markAbsent(el.dataset.absent, el.value); else el.value = ''; }
+  if (el.dataset.max) { const t = teacher(el.dataset.max); if (t) { t.maxDays = el.value === '' ? null : +el.value; save(); renderTeachers(); renderFair(); renderDist(); toast(`حد ${t.name}: ${el.value === '' ? 'الافتراضي' : el.value + ' أيام'}`); } }
   if (el.dataset.ex) { const x = state.exams.find(q => q.id === el.dataset.id); if (x) { x[el.dataset.ex] = el.dataset.ex === 'duration' ? +el.value : el.value; save(); renderDist(); renderFair(); toast('تم تعديل الاختبار'); } }
   if (el.id === 'eGrade') renderDurGrid();
   if (el.id === 'eDur') document.querySelectorAll('#eDurGrid select').forEach(s => s.value = el.value);
@@ -884,7 +894,7 @@ document.addEventListener('click', e => {
         name, subjects: $('#tSubjects').value.split(/[,،\n]/).map(s => s.trim()).filter(Boolean),
         excludedGrades: [...document.querySelectorAll('#tGrades input:checked')].map(i => i.value),
         offDays: [...document.querySelectorAll('#tOff input:checked')].map(i => i.value),
-        noDuty: $('#tNoDuty').checked, maxDays: +$('#tMax').value || null
+        noDuty: $('#tNoDuty').checked, maxDays: $('#tMax').value.trim() === '' ? null : +$('#tMax').value
       };
       const tid = $('#tId').value;
       if (tid) Object.assign(teacher(tid), data); else state.teachers.push({ id: uid(), ...data });
@@ -892,7 +902,7 @@ document.addEventListener('click', e => {
     }
     case 'editTeacher': {
       const t = teacher(id); $('#tId').value = t.id; $('#tName').value = t.name; $('#tSubjects').value = t.subjects.join('، ');
-      $('#tMax').value = t.maxDays || ''; $('#tNoDuty').checked = t.noDuty;
+      $('#tMax').value = hasMax(t) ? t.maxDays : ''; $('#tNoDuty').checked = t.noDuty;
       renderTeacherForm(t); $('#tFormTitle').textContent = '✏️ تعديل: ' + t.name; $('#tCancel').hidden = false; window.scrollTo({ top: 0, behavior: 'smooth' }); break;
     }
     case 'cancelTeacher': resetTeacherForm(); break;
