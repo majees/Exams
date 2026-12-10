@@ -116,6 +116,10 @@ tr:hover td{background:#fafbff}
 .absent-bar select{width:auto;min-width:200px;padding:6px 10px}
 .warn .btn{margin-inline-start:8px}
 
+.ver{background:#fff;color:var(--indigo);font-weight:800;font-size:13px;padding:7px 12px;border-radius:999px}
+.card.danger{border:2px solid #fecaca;background:linear-gradient(180deg,#fff,#fff5f5)}
+.card.danger h2{color:var(--red)}
+.btn-danger{background:var(--red);color:#fff;box-shadow:0 4px 12px rgba(220,38,38,.25)}
 /* ===== الطباعة / PDF ===== */
 #printArea{display:none}
 @media print{
@@ -167,7 +171,7 @@ tr:hover td{background:#fafbff}
         <p>منصة توزيع المعلمين على لجان الاختبارات والمناوبة والاحتياط</p>
       </div>
     </div>
-    <div class="sync"><span class="dot" id="syncDot"></span><span id="syncText">جاري التحميل...</span></div>
+    <div style="display:flex;gap:8px;align-items:center"><span class="ver">الإصدار 6</span><div class="sync"><span class="dot" id="syncDot"></span><span id="syncText">جاري التحميل...</span></div></div>
   </header>
 
   <div class="wrap">
@@ -217,7 +221,6 @@ tr:hover td{background:#fafbff}
           </div>
           <div class="row" style="margin-top:10px">
             <button class="btn btn-t" data-act="sample">✨ تعبئة بيانات تجريبية</button>
-            <button class="btn btn-d" data-act="resetAll">🗑️ مسح كل البيانات</button>
           </div>
         </div>
       </div>
@@ -225,6 +228,16 @@ tr:hover td{background:#fafbff}
         <h2>🚪 اللجان</h2>
         <p class="sub">تُنشأ اللجان <b>تلقائياً</b> من الصفوف: كل صف = لجنة. يمكنك كتابة المكان لكل لجنة (اختياري)</p>
         <div id="commsList" style="margin-top:6px"></div>
+      </div>
+      <div class="card danger">
+        <h2>🗑️ مسح كل البيانات والبدء من جديد</h2>
+        <p class="sub">يحذف المعلمين والصفوف واللجان والاختبارات والتوزيع نهائياً من السحابة. <b>ننصحك بتنزيل نسخة احتياطية قبل المسح.</b></p>
+        <div class="row" style="justify-content:flex-start">
+          <div style="max-width:320px"><label>للتأكيد اكتب كلمة: <b style="color:var(--red)">مسح</b></label><input type="text" id="resetConfirm" placeholder="اكتب: مسح"></div>
+          <div style="flex:0 0 auto;min-width:0"><button class="btn btn-g" data-act="exportJson">⬇️ تنزيل نسخة أولاً</button></div>
+          <div style="flex:0 0 auto;min-width:0"><button class="btn btn-danger" data-act="resetAll">🗑️ مسح كل البيانات</button></div>
+        </div>
+        <label class="switch" style="background:#fff"><input type="checkbox" id="resetKeepSettings" checked> <span>الإبقاء على بيانات المدرسة (الاسم، العنوان، المدير، الإعدادات)</span></label>
       </div>
     </section>
 
@@ -900,7 +913,13 @@ document.addEventListener('click', e => {
       const l = document.createElement('a'); l.href = URL.createObjectURL(blob); l.download = 'نسخة-توزيع-المراقبين.json'; l.click(); break;
     }
     case 'sample': if (!confirm('سيتم استبدال بياناتك الحالية ببيانات تجريبية. متابعة؟')) return; state = sampleData(); normalize(); save(); renderAll(); toast('تمت تعبئة بيانات تجريبية — اذهب لتبويب التوزيع'); break;
-    case 'resetAll': if (!confirm('هل أنت متأكد من مسح كل البيانات نهائياً؟')) return; state = defaultState(); save(); renderAll(); toast('تم مسح البيانات'); break;
+    case 'resetAll': {
+      if ($('#resetConfirm').value.trim() !== 'مسح') { $('#resetConfirm').focus(); return toast('اكتب كلمة «مسح» في الخانة للتأكيد'); }
+      if (!confirm('سيتم حذف كل البيانات نهائياً ولا يمكن التراجع. متابعة؟')) return;
+      const keep = $('#resetKeepSettings').checked ? { ...state.settings } : null;
+      state = defaultState(); if (keep) state.settings = keep;
+      $('#resetConfirm').value = ''; resetTeacherForm(); save(); renderAll(); toast('تم مسح البيانات — يمكنك البدء من جديد ✅'); break;
+    }
   }
 });
 $('#gradeIn').addEventListener('keydown', e => { if (e.key === 'Enter') $('[data-act=addGrade]').click(); });
