@@ -149,9 +149,16 @@ tr:hover td{background:#fafbff}
 .p-box h4{margin:0 0 6px;color:#1e1b4b}
 .p-names{display:flex;flex-wrap:wrap;gap:6px}
 .p-names span{background:#eef0fb;padding:3px 10px;border-radius:999px;font-size:12px}
-.p-main td{padding:6px 8px;height:30px}
+.p-main th{font-size:15px;padding:10px 8px}
+.p-main td{padding:8px 10px;height:42px;font-size:16px}
+.p-main td.nm{font-weight:800;font-size:17px}
+.p-main td.pl{font-weight:700;font-size:17px;color:#1e1b4b;text-align:center}
+.p-main td.pl small{font-weight:500;font-size:12px;color:#555}
+.p-title{text-align:center;font-weight:800;font-size:19px;border-radius:10px;padding:8px;margin:10px 0 8px}
+.p-title.s1{background:#eef0fb;color:#1e1b4b}
+.p-title.s2{background:#fef3c7;color:#92400e}
 .p-main td.c{text-align:center;width:34px}
-.p-main tr.p-sec td{font-weight:800;padding:5px 10px;height:auto;border-color:#cbd0e8}
+.p-main tr.p-sec td{font-weight:800;font-size:15px;padding:6px 12px;height:auto;border-color:#cbd0e8}
 .p-main tr.p-sec.s1 td{background:#eef0fb!important;color:#1e1b4b}
 .p-main tr.p-sec.s2 td{background:#fef3c7!important;color:#92400e}
 .p-main tr.p-sec.s3 td{background:#dcfce7!important;color:#166534}
@@ -171,7 +178,7 @@ tr:hover td{background:#fafbff}
         <p>منصة توزيع المعلمين على لجان الاختبارات والمناوبة والاحتياط</p>
       </div>
     </div>
-    <div style="display:flex;gap:8px;align-items:center"><span class="ver">الإصدار 8</span><div class="sync"><span class="dot" id="syncDot"></span><span id="syncText">جاري التحميل...</span></div></div>
+    <div style="display:flex;gap:8px;align-items:center"><span class="ver">الإصدار 9</span><div class="sync"><span class="dot" id="syncDot"></span><span id="syncText">جاري التحميل...</span></div></div>
   </header>
 
   <div class="wrap">
@@ -742,17 +749,23 @@ function pdfDay(date, idx, st) {
   const assigned = new Set(); comms.forEach(c => (d.committees[c.id] || []).forEach(x => x && assigned.add(x))); if (d.bus) assigned.add(d.bus); if (d.gate) assigned.add(d.gate);
   const reserve = state.teachers.filter(t => !st[date][t.id]?.blocked && !assigned.has(t.id));
   const blocked = state.teachers.filter(t => st[date][t.id]?.blocked);
-  let n = 0;
-  const row = (name, place) => `<tr><td class="c">${++n}</td><td><b>${esc(name || '—')}</b></td><td>${place}</td><td class="sig"></td><td class="note"></td></tr>`;
+  const exams = `<div class="p-exams">${examGroups(date).map(g => `<div class="p-exam"><b>${esc(g.subject)}</b> — ${esc(g.label)} <small>(${esc(g.start || '')} • ${fmtDur(g.duration)})</small></div>`).join('')}</div>`;
+  const thead = `<thead><tr><th style="width:44px">م</th><th>اسم المعلم</th><th style="width:26%">%COL%</th><th style="width:17%">التوقيع</th><th style="width:20%">ملاحظات</th></tr></thead>`;
+  const mk = () => { let n = 0; return (name, place) => `<tr><td class="c">${++n}</td><td class="nm">${esc(name || '—')}</td><td class="pl">${place}</td><td></td><td></td></tr>`; };
   const sec = (title, cls) => `<tr class="p-sec ${cls}"><td colspan="5">${title}</td></tr>`;
-  let rows = sec('👁️ المراقبون', 's1');
-  comms.forEach(c => { for (let k = 0; k < per; k++) rows += row(tName(getSlot(date, `c:${c.id}:${k}`)), `${esc(c.name)}${c.room ? ` <small>(${esc(c.room)})</small>` : ''}`); });
-  rows += sec('🛡️ المناوبة', 's2');
-  rows += row(tName(d.bus), 'مناوبة الحافلات') + row(tName(d.gate), 'مناوبة البوابة الرئيسية');
-  if (reserve.length) { rows += sec('🧍 الاحتياط', 's3'); reserve.forEach(t => rows += row(t.name, 'احتياط')); }
-  return `<div class="page">${pdfHead(date, idx)}
-    <div class="p-exams">${examGroups(date).map(g => `<div class="p-exam"><b>${esc(g.subject)}</b> — ${esc(g.label)} <small>(${esc(g.start || '')} • ${fmtDur(g.duration)})</small></div>`).join('')}</div>
-    <table class="p-table p-main"><thead><tr><th style="width:34px">م</th><th>اسم المعلم</th><th>اللجنة / التكليف</th><th style="width:110px">التوقيع</th><th style="width:150px">ملاحظات</th></tr></thead><tbody>${rows}</tbody></table>
+  // الصفحة الأولى: المراقبة
+  let r1 = mk(), rows1 = '';
+  comms.forEach(c => { for (let k = 0; k < per; k++) rows1 += r1(tName(getSlot(date, `c:${c.id}:${k}`)), `${esc(c.name)}${c.room ? ` <small>(${esc(c.room)})</small>` : ''}`); });
+  // الصفحة الثانية: المناوبة والاحتياط
+  let r2 = mk(), rows2 = sec('🛡️ المناوبة', 's2') + r2(tName(d.bus), 'مناوبة الحافلات') + r2(tName(d.gate), 'مناوبة البوابة الرئيسية');
+  if (reserve.length) { rows2 += sec('🧍 الاحتياط', 's3'); reserve.forEach(t => rows2 += r2(t.name, 'احتياط')); }
+  return `<div class="page">${pdfHead(date, idx)}${exams}
+    <div class="p-title s1">👁️ كشف المراقبة على اللجان</div>
+    <table class="p-table p-main">${thead.replace('%COL%', 'اللجنة')}<tbody>${rows1}</tbody></table>
+    ${pdfSign()}</div>
+  <div class="page">${pdfHead(date, idx)}
+    <div class="p-title s2">🛡️ كشف المناوبة والاحتياط</div>
+    <table class="p-table p-main">${thead.replace('%COL%', 'التكليف')}<tbody>${rows2}</tbody></table>
     ${pdfSign()}</div>`;
 }
 function doPrint(html) { $('#printArea').innerHTML = html; setTimeout(() => window.print(), 300); }
