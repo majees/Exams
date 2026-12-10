@@ -129,15 +129,16 @@ tr:hover td{background:#fafbff}
   #printArea{display:block}
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
-.page{page-break-after:always;break-after:page;font-size:13px;color:#111}
+.page{--k:1;page-break-after:always;break-after:page;font-size:calc(13px*var(--k));color:#111}
+#printArea.measure{display:block!important;position:absolute;left:-10000px;top:0;width:190mm;visibility:hidden}
 .page:last-child{page-break-after:auto;break-after:auto}
-.p-head{background:linear-gradient(135deg,#1e1b4b,#4338ca);color:#fff;border-radius:14px;padding:16px 20px;display:flex;justify-content:space-between;align-items:center}
-.p-head h1{margin:0;font-size:22px}
+.p-head{background:linear-gradient(135deg,#1e1b4b,#4338ca);color:#fff;border-radius:14px;padding:calc(16px*var(--k)) 20px;display:flex;justify-content:space-between;align-items:center}
+.p-head h1{margin:0;font-size:calc(22px*var(--k))}
 .p-head p{margin:3px 0 0;opacity:.9}
 .p-day{text-align:center;background:#fff;color:#1e1b4b;border-radius:12px;padding:8px 16px}
 .p-day b{display:block;font-size:20px}
-.p-exams{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
-.p-exam{border:1.5px solid #c7cbf0;background:#f5f6ff;border-radius:10px;padding:6px 12px}
+.p-exams{display:flex;flex-wrap:wrap;gap:6px;margin:calc(10px*var(--k)) 0}
+.p-exam{border:1.5px solid #c7cbf0;background:#f5f6ff;border-radius:10px;padding:calc(5px*var(--k)) 12px;font-size:calc(13px*var(--k))}
 .p-exam b{color:#4338ca}
 .p-table{width:100%;border-collapse:collapse;margin-top:6px}
 .p-table th{background:#1e1b4b;color:#fff;padding:8px;border:1px solid #1e1b4b;font-size:12.5px}
@@ -149,23 +150,23 @@ tr:hover td{background:#fafbff}
 .p-box h4{margin:0 0 6px;color:#1e1b4b}
 .p-names{display:flex;flex-wrap:wrap;gap:6px}
 .p-names span{background:#eef0fb;padding:3px 10px;border-radius:999px;font-size:12px}
-.p-main th{font-size:15px;padding:10px 8px}
-.p-main td{padding:8px 10px;height:42px;font-size:16px}
-.p-main td.nm{font-weight:800;font-size:17px}
-.p-main td.pl{font-weight:700;font-size:17px;color:#1e1b4b;text-align:center}
+.p-main th{font-size:calc(15px*var(--k));padding:calc(10px*var(--k)) 8px}
+.p-main td{padding:calc(8px*var(--k)) 10px;height:calc(42px*var(--k));font-size:calc(16px*var(--k))}
+.p-main td.nm{font-weight:800;font-size:calc(17px*var(--k))}
+.p-main td.pl{font-weight:700;font-size:calc(17px*var(--k));color:#1e1b4b;text-align:center}
 .p-main td.pl small{font-weight:500;font-size:12px;color:#555}
-.p-title{text-align:center;font-weight:800;font-size:19px;border-radius:10px;padding:8px;margin:10px 0 8px}
+.p-title{text-align:center;font-weight:800;font-size:calc(19px*var(--k));border-radius:10px;padding:calc(8px*var(--k));margin:calc(10px*var(--k)) 0 calc(8px*var(--k))}
 .p-title.s1{background:#eef0fb;color:#1e1b4b}
 .p-title.s2{background:#fef3c7;color:#92400e}
 .p-main td.c{text-align:center;width:34px}
-.p-main tr.p-sec td{font-weight:800;font-size:15px;padding:6px 12px;height:auto;border-color:#cbd0e8}
+.p-main tr.p-sec td{font-weight:800;font-size:calc(15px*var(--k));padding:calc(6px*var(--k)) 12px;height:auto;border-color:#cbd0e8}
 .p-main tr.p-sec.s1 td{background:#eef0fb!important;color:#1e1b4b}
 .p-main tr.p-sec.s2 td{background:#fef3c7!important;color:#92400e}
 .p-main tr.p-sec.s3 td{background:#dcfce7!important;color:#166534}
 .p-main tr{page-break-inside:avoid}
-.p-sign{display:flex;justify-content:space-between;margin-top:26px;padding:0 20px}
+.p-sign{display:flex;justify-content:space-between;margin-top:calc(22px*var(--k));padding:0 20px;font-size:calc(13px*var(--k));page-break-inside:avoid}
 .p-sign div{text-align:center;min-width:180px}
-.p-sign div i{display:block;border-top:1.5px dotted #555;margin-top:34px}
+.p-sign div i{display:block;border-top:1.5px dotted #555;margin-top:calc(30px*var(--k))}
 </style>
 </head>
 <body>
@@ -178,7 +179,7 @@ tr:hover td{background:#fafbff}
         <p>منصة توزيع المعلمين على لجان الاختبارات والمناوبة والاحتياط</p>
       </div>
     </div>
-    <div style="display:flex;gap:8px;align-items:center"><span class="ver">الإصدار 9</span><div class="sync"><span class="dot" id="syncDot"></span><span id="syncText">جاري التحميل...</span></div></div>
+    <div style="display:flex;gap:8px;align-items:center"><span class="ver">الإصدار 10</span><div class="sync"><span class="dot" id="syncDot"></span><span id="syncText">جاري التحميل...</span></div></div>
   </header>
 
   <div class="wrap">
@@ -768,7 +769,21 @@ function pdfDay(date, idx, st) {
     <table class="p-table p-main">${thead.replace('%COL%', 'التكليف')}<tbody>${rows2}</tbody></table>
     ${pdfSign()}</div>`;
 }
-function doPrint(html) { $('#printArea').innerHTML = html; setTimeout(() => window.print(), 300); }
+/* تصغير تلقائي: كل صفحة تُضغط حتى تتسع في ورقة A4 واحدة مهما كان عدد الأسماء */
+const PAGE_H = 272 * 3.7795; // ارتفاع A4 بعد الهوامش (بالبكسل) مع هامش أمان
+function fitPages() {
+  const pa = $('#printArea'); pa.classList.add('measure');
+  pa.querySelectorAll('.page').forEach(pg => {
+    let k = 1; pg.style.setProperty('--k', k);
+    while (pg.scrollHeight > PAGE_H && k > 0.3) { k = +(k - 0.03).toFixed(2); pg.style.setProperty('--k', k); }
+  });
+  pa.classList.remove('measure');
+}
+function doPrint(html) {
+  $('#printArea').innerHTML = html;
+  const go = () => { fitPages(); setTimeout(() => window.print(), 100); };
+  (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(() => setTimeout(go, 150));
+}
 function printDates(dates) {
   dates = dates.filter(isDist);
   if (!dates.length) return toast('لا توجد أيام موزعة للطباعة');
