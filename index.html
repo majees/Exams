@@ -171,7 +171,7 @@ tr:hover td{background:#fafbff}
         <p>منصة توزيع المعلمين على لجان الاختبارات والمناوبة والاحتياط</p>
       </div>
     </div>
-    <div style="display:flex;gap:8px;align-items:center"><span class="ver">الإصدار 6</span><div class="sync"><span class="dot" id="syncDot"></span><span id="syncText">جاري التحميل...</span></div></div>
+    <div style="display:flex;gap:8px;align-items:center"><span class="ver">الإصدار 7</span><div class="sync"><span class="dot" id="syncDot"></span><span id="syncText">جاري التحميل...</span></div></div>
   </header>
 
   <div class="wrap">
@@ -181,7 +181,7 @@ tr:hover td{background:#fafbff}
       <div class="stat"><div class="ic" style="background:#fef3c7">📅</div><div><b id="sDays">0</b><span>يوم اختبار</span></div></div>
       <div class="stat"><div class="ic" style="background:#dcfce7">✅</div><div><b id="sDist">0</b><span>يوم تم توزيعه</span></div></div>
     </div>
-    <div class="banner" id="demoBanner" hidden>⚠️ <b>وضع تجريبي:</b> البيانات محفوظة في هذا المتصفح فقط. ضع إعدادات Firebase داخل الملف (firebaseConfig) لتُحفظ على السحابة.</div>
+    <div class="banner" id="demoBanner" hidden>⚠️ <b>وضع تجريبي:</b> البيانات محفوظة في هذا المتصفح فقط. ارفع ملف <b>config.js</b> بإعدادات Firebase بجانب index.html لتُحفظ على السحابة.</div>
 
     <nav class="tabs">
       <button data-tab="settings" class="active">⚙️ الإعدادات واللجان</button>
@@ -308,6 +308,7 @@ tr:hover td{background:#fafbff}
           <div class="row" style="flex:0 0 auto;flex-wrap:nowrap">
             <button class="btn btn-p btn-lg" data-act="distNext">⚡ توزيع اليوم التالي</button>
             <button class="btn btn-t btn-lg" data-act="printAll">🖨️ تصدير PDF</button>
+            <button class="btn btn-d btn-lg" data-act="clearAllDist">🧹 مسح جدول التوزيع</button>
           </div>
         </div>
         <div class="rules">
@@ -337,18 +338,11 @@ tr:hover td{background:#fafbff}
 <div id="printArea"></div>
 <div id="toast"></div>
 
+<!-- ملف الإعدادات: يُرفع مرة واحدة فقط ولا يتغير عند تحديث المنصة -->
+<script src="config.js"></script>
 <script>
-/* =====================================================================
-   1) إعدادات Firebase — انسخ القيم من مشروعك في Firebase وضعها هنا
-   ===================================================================== */
-const firebaseConfig = {
-  apiKey: "PASTE_API_KEY_HERE",
-  authDomain: "PASTE_HERE.firebaseapp.com",
-  projectId: "PASTE_PROJECT_ID_HERE",
-  storageBucket: "PASTE_HERE.appspot.com",
-  messagingSenderId: "PASTE_HERE",
-  appId: "PASTE_HERE"
-};
+/* إعدادات Firebase تُقرأ من ملف config.js */
+const firebaseConfig = window.FIREBASE_CONFIG || { apiKey: "PASTE_API_KEY_HERE" };
 
 /* ===================================================================== */
 const USE_FB = firebaseConfig.apiKey && !firebaseConfig.apiKey.includes('PASTE');
@@ -898,6 +892,15 @@ document.addEventListener('click', e => {
     case 'fillDay': { const r = fillDay(date); save(); renderDist(); renderFair(); toast(r.short ? `بقيت ${r.short} خانة بدون معلم متاح` : 'تمت التعبئة ✅'); break; }
     case 'clearDay': if (!confirm(`إلغاء توزيع يوم ${dayName(date)}؟`)) return; delete state.assignments[date]; save(); renderDist(); renderFair(); break;
     case 'unOff': unOff(date, id); break;
+    case 'clearAllDist': {
+      if (!distDates().length) return toast('لا يوجد توزيع لمسحه');
+      if (!confirm('سيتم مسح جدول التوزيع لكل الأيام فقط.\nالمعلمون والصفوف وجدول الاختبارات تبقى كما هي.\n\nمتابعة؟')) return;
+      const hasOff = state.teachers.some(t => t.offDays.length);
+      const clearOff = hasOff && confirm('هل تريد أيضاً مسح حالات الغياب والإعفاء المسجلة لأيام محددة؟\n\n«موافق» = نعم امسحها\n«إلغاء» = لا، أبقِها');
+      state.assignments = {}; if (clearOff) state.teachers.forEach(t => t.offDays = []);
+      save(); renderDist(); renderFair(); renderTeachers(); renderTeacherForm(); renderExams();
+      toast('تم مسح جدول التوزيع ✅ — يمكنك التوزيع من جديد'); break;
+    }
     case 'printAll': printDates(examDates()); break;
     case 'printDay': printDates([date]); break;
     case 'printFair': printFair(); break;
