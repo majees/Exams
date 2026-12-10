@@ -102,6 +102,20 @@ tr:hover td{background:#fafbff}
 .search{max-width:260px}
 @media(max-width:850px){.stats{grid-template-columns:1fr 1fr}.grid2,.duties{grid-template-columns:1fr}.top{padding:18px 16px 64px}}
 
+.switch{display:flex!important;align-items:center;gap:8px;background:#fffbeb;border:1.5px solid #fcd34d;padding:10px 14px;border-radius:10px;cursor:pointer;margin-top:14px!important;width:fit-content}
+.switch input{width:18px;height:18px;accent-color:var(--amber)}
+.checks.off input{accent-color:var(--indigo)}
+.durgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.dg{background:#f8f9ff;border:1.5px solid var(--line);border-radius:10px;padding:8px}
+.dg b{display:block;font-size:13px;margin-bottom:4px;color:var(--navy)}
+.dg select{padding:6px 8px;font-size:13px}
+.day-actions{display:flex;gap:6px;flex-wrap:wrap}
+.day.pending{opacity:.92;border:2px dashed #c7cbf0;box-shadow:none}
+.day-num.pend{background:#9ca3af}
+.absent-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#fff7ed;border:1.5px solid #fed7aa;border-radius:12px;padding:8px 12px;margin-bottom:12px;font-size:14px}
+.absent-bar select{width:auto;min-width:200px;padding:6px 10px}
+.warn .btn{margin-inline-start:8px}
+
 /* ===== الطباعة / PDF ===== */
 #printArea{display:none}
 @media print{
@@ -161,7 +175,7 @@ tr:hover td{background:#fafbff}
       <div class="stat"><div class="ic" style="background:#eef0fb">👨‍🏫</div><div><b id="sTeachers">0</b><span>معلم</span></div></div>
       <div class="stat"><div class="ic" style="background:#ccfbf1">🚪</div><div><b id="sComms">0</b><span>لجنة</span></div></div>
       <div class="stat"><div class="ic" style="background:#fef3c7">📅</div><div><b id="sDays">0</b><span>يوم اختبار</span></div></div>
-      <div class="stat"><div class="ic" style="background:#fee2e2">📝</div><div><b id="sExams">0</b><span>اختبار</span></div></div>
+      <div class="stat"><div class="ic" style="background:#dcfce7">✅</div><div><b id="sDist">0</b><span>يوم تم توزيعه</span></div></div>
     </div>
     <div class="banner" id="demoBanner" hidden>⚠️ <b>وضع تجريبي:</b> البيانات محفوظة في هذا المتصفح فقط. ضع إعدادات Firebase داخل الملف (firebaseConfig) لتُحفظ على السحابة.</div>
 
@@ -169,7 +183,7 @@ tr:hover td{background:#fafbff}
       <button data-tab="settings" class="active">⚙️ الإعدادات واللجان</button>
       <button data-tab="teachers">👨‍🏫 المعلمون</button>
       <button data-tab="exams">📅 جدول الاختبارات</button>
-      <button data-tab="dist">🧩 التوزيع</button>
+      <button data-tab="dist">🧩 التوزيع اليومي</button>
       <button data-tab="fair">⚖️ العدالة والإحصائيات</button>
     </nav>
 
@@ -186,7 +200,7 @@ tr:hover td{background:#fafbff}
             <div><label>اسم مدير المدرسة</label><input type="text" data-set="principal"></div>
           </div>
           <div class="row">
-            <div><label>أقصى عدد أيام مراقبة لكل معلم</label><input type="number" min="1" data-set="maxDays"></div>
+            <div><label>الحد الافتراضي لأيام المراقبة</label><input type="number" min="1" data-set="maxDays"><div class="hint">يمكنك تخصيص حد مختلف لكل معلم</div></div>
             <div><label>عدد المراقبين في كل لجنة</label><input type="number" min="1" max="4" data-set="perCommittee"></div>
           </div>
         </div>
@@ -218,14 +232,18 @@ tr:hover td{background:#fafbff}
     <section class="tab" id="tab-teachers">
       <div class="card">
         <h2 id="tFormTitle">➕ إضافة معلم</h2>
-        <p class="sub">أدخل اسم المعلم والمواد التي يدرّسها والصفوف التي لا يراقب فيها</p>
+        <p class="sub">بيانات المعلم وإعفاءاته</p>
         <input type="hidden" id="tId">
         <div class="row">
-          <div><label>اسم المعلم</label><input type="text" id="tName" placeholder="الاسم الكامل"></div>
-          <div><label>المواد التي يدرّسها</label><input type="text" id="tSubjects" list="subjectsDL" placeholder="مثال: اللغة الإنجليزية، الرياضيات"><div class="hint">افصل بين المواد بفاصلة ( ، )</div></div>
+          <div style="flex:2"><label>اسم المعلم</label><input type="text" id="tName" placeholder="الاسم الكامل"></div>
+          <div style="flex:2"><label>المواد التي يدرّسها</label><input type="text" id="tSubjects" list="subjectsDL" placeholder="مثال: اللغة الإنجليزية، الرياضيات"><div class="hint">افصل بين المواد بفاصلة ( ، )</div></div>
+          <div><label>أقصى أيام مراقبة له</label><input type="number" id="tMax" min="0" placeholder="الافتراضي"><div class="hint" id="tMaxHint"></div></div>
         </div>
+        <label class="switch"><input type="checkbox" id="tNoDuty"> <span>🚌🚪 معفى من مناوبة الحافلات والبوابة الرئيسية</span></label>
         <label>🚫 الصفوف التي لا يُسمح له بالمراقبة فيها</label>
         <div class="checks" id="tGrades"></div>
+        <label>🌙 أيام يُعفى فيها من جميع المهام (لا مراقبة ولا مناوبة ولا احتياط)</label>
+        <div class="checks off" id="tOff"></div>
         <div class="row" style="margin-top:16px;justify-content:flex-start">
           <button class="btn btn-p" style="flex:0" data-act="saveTeacher">💾 حفظ المعلم</button>
           <button class="btn btn-g" style="flex:0" data-act="cancelTeacher" id="tCancel" hidden>إلغاء التعديل</button>
@@ -238,7 +256,7 @@ tr:hover td{background:#fafbff}
             <label class="btn btn-t" style="margin:0">📥 استيراد من Excel<input type="file" id="teachersFile" accept=".xlsx,.xls,.csv" hidden></label>
           </div>
         </div>
-        <div class="hint" style="margin:8px 0 4px">ملف Excel بثلاثة أعمدة: <b>اسم المعلم</b> | <b>المواد</b> (افصل بينها بفاصلة) | <b>الصفوف الممنوعة</b> (اختياري). المعلم الموجود مسبقاً بنفس الاسم تُحدَّث بياناته.</div>
+        <div class="hint" style="margin:8px 0 4px">أعمدة ملف Excel: <b>اسم المعلم</b> | <b>المواد</b> | <b>الصفوف الممنوعة</b> | <b>معفى من المناوبة</b> (نعم/لا) | <b>أقصى أيام مراقبة</b>. الأعمدة الثلاثة الأخيرة اختيارية، والمعلم الموجود بنفس الاسم تُحدَّث بياناته.</div>
         <div class="toolbar"><span></span><input type="text" class="search" id="tSearch" placeholder="🔍 بحث بالاسم أو المادة"></div>
         <div id="teachersList" style="margin-top:12px"></div>
       </div>
@@ -248,18 +266,23 @@ tr:hover td{background:#fafbff}
     <section class="tab" id="tab-exams">
       <div class="card">
         <h2>➕ إضافة اختبار</h2>
-        <p class="sub">أدخل كل اختبار: اليوم، الصف، المادة، وقت البداية، والمدة. مدة الاختبار تُستخدم لتوزيع المراقبة بعدالة</p>
+        <p class="sub">مدة الاختبار تُستخدم لتوزيع المراقبة بعدالة. عند اختيار «جميع الصفوف» يمكنك تحديد مدة مختلفة لكل صف</p>
         <div class="row">
           <div><label>التاريخ</label><input type="date" id="eDate"></div>
-          <div><label>الصف</label><select id="eGrade"></select><div class="hint">اختر «جميع الصفوف» لإضافة الاختبار لكل الصفوف مرة واحدة</div></div>
+          <div><label>الصف</label><select id="eGrade"></select></div>
           <div><label>المادة</label><input type="text" id="eSubject" list="subjectsDL" placeholder="اسم المادة"></div>
           <div><label>وقت البداية</label><input type="time" id="eStart" value="08:00"></div>
-          <div><label>مدة الاختبار</label><select id="eDur"></select></div>
+          <div><label>المدة</label><select id="eDur"></select></div>
           <button class="btn btn-p" style="flex:0" data-act="addExam">＋ إضافة</button>
+        </div>
+        <div id="eDurGridWrap" hidden>
+          <label>⏱️ مدة الاختبار لكل صف <span class="hint">(تغيير «المدة» أعلاه يغيّر الجميع، ثم عدّل ما تريد)</span></label>
+          <div class="durgrid" id="eDurGrid"></div>
         </div>
       </div>
       <div class="card">
         <h2>📅 جدول الاختبارات</h2>
+        <p class="sub">يمكنك تعديل وقت البداية والمدة لأي صف مباشرة من الجدول</p>
         <div id="examsList" style="margin-top:12px"></div>
       </div>
     </section>
@@ -268,9 +291,9 @@ tr:hover td{background:#fafbff}
     <section class="tab" id="tab-dist">
       <div class="card">
         <div class="toolbar">
-          <div><h2>🧩 توزيع المراقبين</h2><p class="sub" style="margin:0" id="genInfo">لم يتم التوزيع بعد</p></div>
+          <div><h2>🧩 التوزيع اليومي</h2><p class="sub" style="margin:0">وزّع كل يوم على حدة. عند غياب معلم سجّل غيابه، فيُختار بديله بعدالة، وتُحتسب الأيام التالية على التكليفات الفعلية</p></div>
           <div class="row" style="flex:0 0 auto;flex-wrap:nowrap">
-            <button class="btn btn-p btn-lg" data-act="generate">⚡ توزيع تلقائي</button>
+            <button class="btn btn-p btn-lg" data-act="distNext">⚡ توزيع اليوم التالي</button>
             <button class="btn btn-t btn-lg" data-act="printAll">🖨️ تصدير PDF</button>
           </div>
         </div>
@@ -278,12 +301,11 @@ tr:hover td{background:#fafbff}
           <div class="rule">🚫 لا يراقب المعلم يوم اختبار مادته ولا يُكلّف بمناوبة أو احتياط</div>
           <div class="rule">✍️ لا يراقب في اليوم التالي لاختبار مادته (للتصحيح) ولا يُكلّف بشيء</div>
           <div class="rule">🎁 من كان اختبار مادته في اليوم الأخير يُعفى من المراقبة في اليوم الأول</div>
-          <div class="rule">⚖️ التوزيع حسب مجموع ساعات المراقبة لكل معلم مع حد أقصى للأيام</div>
-          <div class="rule">🚌 يومياً: معلم لمناوبة الحافلات، ومعلم للبوابة، والبقية احتياط</div>
-          <div class="rule">🔁 للتبديل اليدوي: اختر اسماً من القائمة، وإن كان له دور آخر في اليوم نفسه يتبادلان</div>
+          <div class="rule">⚖️ العدالة حسب مجموع ساعات المراقبة الفعلية في الأيام الموزعة، مع حد أيام لكل معلم</div>
+          <div class="rule">🚌 يومياً: معلم لمناوبة الحافلات، ومعلم للبوابة (من غير المعفيين)، والبقية احتياط</div>
+          <div class="rule">🔁 للتبديل: اختر اسماً من القائمة، وإن كان له دور آخر في اليوم نفسه يتبادلان</div>
         </div>
       </div>
-      <div id="staleNotice"></div>
       <div id="distList"></div>
     </section>
 
@@ -291,7 +313,7 @@ tr:hover td{background:#fafbff}
     <section class="tab" id="tab-fair">
       <div class="card">
         <div class="toolbar"><h2>⚖️ ملخص التكليفات لكل معلم</h2><button class="btn btn-t" data-act="printFair">🖨️ طباعة الملخص</button></div>
-        <p class="sub">يُحسب من التوزيع الحالي (بما فيه تعديلاتك اليدوية)</p>
+        <p class="sub">يُحسب من الأيام الموزعة فقط (بما فيها التعديلات وحالات الغياب)</p>
         <div id="fairList"></div>
       </div>
     </section>
@@ -307,13 +329,14 @@ tr:hover td{background:#fafbff}
    1) إعدادات Firebase — انسخ القيم من مشروعك في Firebase وضعها هنا
    ===================================================================== */
 const firebaseConfig = {
-  apiKey: "AIzaSyCt8yi1Ms1W51AeIF-VqnDosdEYSAmggEI",
-  authDomain: "exam-proctors.firebaseapp.com",
-  projectId: "exam-proctors",
-  storageBucket: "exam-proctors.firebasestorage.app",
-  messagingSenderId: "799847297031",
-  appId: "1:799847297031:web:9209e324e02354548ffaa2"
+  apiKey: "PASTE_API_KEY_HERE",
+  authDomain: "PASTE_HERE.firebaseapp.com",
+  projectId: "PASTE_PROJECT_ID_HERE",
+  storageBucket: "PASTE_HERE.appspot.com",
+  messagingSenderId: "PASTE_HERE",
+  appId: "PASTE_HERE"
 };
+
 /* ===================================================================== */
 const USE_FB = firebaseConfig.apiKey && !firebaseConfig.apiKey.includes('PASTE');
 let docRef = null;
@@ -325,8 +348,7 @@ const LS_KEY = 'examPlatformData';
 
 const defaultState = () => ({
   settings: { schoolName: 'مدرسة ...', examTitle: 'جدول توزيع المراقبين - اختبارات نهاية الفصل الدراسي الأول', year: '2026 / 2027', principal: '', maxDays: 4, perCommittee: 1 },
-  grades: [], committees: [], teachers: [], exams: [],
-  assignments: {}, generatedAt: null, stale: false
+  grades: [], committees: [], teachers: [], exams: [], assignments: {}
 });
 let state = defaultState();
 
@@ -339,26 +361,33 @@ const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { cons
 const dObj = d => new Date(d + 'T00:00:00');
 const dayName = d => dObj(d).toLocaleDateString('ar-u-nu-latn', { weekday: 'long' });
 const fmtDate = d => dObj(d).toLocaleDateString('ar-u-nu-latn', { year: 'numeric', month: 'long', day: 'numeric' });
+const shortDate = d => dObj(d).toLocaleDateString('ar-u-nu-latn', { weekday: 'short', day: 'numeric', month: 'numeric' });
 function fmtDur(min) {
   min = +min || 0; const h = Math.floor(min / 60), m = min % 60;
   const hs = h === 0 ? '' : h === 1 ? 'ساعة' : h === 2 ? 'ساعتان' : h <= 10 ? h + ' ساعات' : h + ' ساعة';
   const ms = m === 0 ? '' : m === 15 ? 'ربع' : m === 30 ? 'نصف' : m === 45 ? 'ثلاثة أرباع' : m + ' دقيقة';
-  if (!h) return m === 15 ? 'ربع ساعة' : m === 30 ? 'نصف ساعة' : m === 45 ? 'ثلاثة أرباع ساعة' : m + ' دقيقة';
+  if (!h) return m === 15 ? 'ربع ساعة' : m === 30 ? 'نصف ساعة' : m === 45 ? 'ثلاثة أرباع ساعة' : m ? m + ' دقيقة' : '';
   return ms ? hs + ' و' + ms : hs;
 }
-const hoursNum = min => +(min / 60).toFixed(2);
+function durOptions(sel) { let h = ''; for (let m = 30; m <= 240; m += 15) h += `<option value="${m}" ${m === +sel ? 'selected' : ''}>${fmtDur(m)}</option>`; return h; }
 const teacher = id => state.teachers.find(t => t.id === id);
 const tName = id => teacher(id)?.name || '';
 const committee = id => state.committees.find(c => c.id === id);
 const hasSubject = (t, subj) => t.subjects.some(s => norm(s) === norm(subj));
-function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2600); }
+const maxOf = t => (t && +t.maxDays) || +state.settings.maxDays || 99;
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 3000); }
 
 /* ---------- الحفظ والتحميل ---------- */
 function setSync(kind, text) { $('#syncDot').className = 'dot ' + kind; $('#syncText').textContent = text; }
-let saveTimer;
-function save(markStale) {
+function normalize() {
+  state = Object.assign(defaultState(), state);
+  state.teachers.forEach(t => { t.subjects = t.subjects || []; t.excludedGrades = t.excludedGrades || []; t.offDays = t.offDays || []; t.noDuty = !!t.noDuty; if (t.maxDays === undefined) t.maxDays = null; });
+  delete state.generatedAt; delete state.stale;
   syncCommittees();
-  if (markStale && state.generatedAt) state.stale = true;
+}
+let saveTimer;
+function save() {
+  syncCommittees();
   setSync('saving', 'جاري الحفظ...');
   clearTimeout(saveTimer);
   saveTimer = setTimeout(async () => {
@@ -375,26 +404,41 @@ async function load() {
     let raw = null;
     if (USE_FB) { const s = await docRef.get(); if (s.exists) raw = s.data().data; }
     else raw = localStorage.getItem(LS_KEY);
-    if (raw) state = Object.assign(defaultState(), JSON.parse(raw));
+    if (raw) state = JSON.parse(raw);
     setSync('', USE_FB ? 'متصل بالسحابة ☁️' : 'وضع تجريبي');
   } catch (e) { console.error(e); setSync('err', 'خطأ في الاتصال'); toast('تعذّر تحميل البيانات من Firebase'); }
+  normalize();
   $('#demoBanner').hidden = USE_FB;
   renderAll();
 }
 
-/* ---------- منطق القواعد ---------- */
+/* ---------- البيانات الأساسية ---------- */
+function syncCommittees() { // اللجان = الصفوف
+  const keep = [];
+  state.grades.forEach(g => {
+    const c = state.committees.find(x => x.grade === g && !keep.includes(x));
+    if (c) { c.name = g; keep.push(c); } else keep.push({ id: uid(), name: g, grade: g, room: '' });
+  });
+  state.committees = keep;
+  const dates = new Set(state.exams.map(e => e.date));
+  Object.keys(state.assignments || {}).forEach(d => { if (!dates.has(d)) delete state.assignments[d]; });
+}
 function examDates() { return [...new Set(state.exams.map(e => e.date))].sort(); }
-function dayExams(date) { return state.exams.filter(e => e.date === date).sort((a, b) => (a.start || '').localeCompare(b.start || '')); }
+const isDist = d => !!state.assignments[d];
+function distDates() { return examDates().filter(isDist); }
+function dayExams(date) { return state.exams.filter(e => e.date === date).sort((a, b) => (a.start || '').localeCompare(b.start || '') || a.grade.localeCompare(b.grade, 'ar', { numeric: true })); }
 function gradeDurations(date) { const m = {}; dayExams(date).forEach(e => m[e.grade] = (m[e.grade] || 0) + (+e.duration || 0)); return m; }
+function gradeSubjects(date, grade) { return dayExams(date).filter(e => e.grade === grade).map(e => e.subject).join(' + '); }
+function activeComms(date) { const durs = gradeDurations(date); return state.committees.filter(c => durs[c.grade]); }
 function examGroups(date) {
   const m = new Map();
   dayExams(date).forEach(e => { const k = norm(e.subject) + '|' + e.start + '|' + e.duration; if (!m.has(k)) m.set(k, { subject: e.subject, start: e.start, duration: e.duration, grades: [] }); m.get(k).grades.push(e.grade); });
+  const total = new Set(dayExams(date).map(e => e.grade)).size;
   return [...m.values()].map(g => ({ ...g, label: g.grades.length === state.grades.length && state.grades.length > 1 ? 'جميع الصفوف' : g.grades.join('، ') }));
 }
-function gradeSubjects(date, grade) { return dayExams(date).filter(e => e.grade === grade).map(e => e.subject).join(' + '); }
 
-/* حالة كل معلم في كل يوم:
-   blocked  = لا مراقبة ولا مناوبة ولا احتياط (يوم مادته أو يوم التصحيح)
+/* ---------- القواعد ----------
+   blocked   = لا مراقبة ولا مناوبة ولا احتياط
    noProctor = معفى من المراقبة فقط (مادته في اليوم الأخير، وهذا أول يوم) */
 function computeStatus() {
   const dates = examDates(), st = {};
@@ -404,7 +448,8 @@ function computeStatus() {
     dates.forEach((d, i) => {
       let s = { blocked: false };
       if (subjDates.includes(d)) s = { blocked: true, reason: 'يوم اختبار مادته' };
-      else if (i > 0 && subjDates.includes(dates[i - 1])) s = { blocked: true, reason: 'تصحيح (اليوم التالي لاختبار مادته)' };
+      else if (i > 0 && subjDates.includes(dates[i - 1])) s = { blocked: true, reason: 'تصحيح' };
+      else if (t.offDays.includes(d)) s = { blocked: true, reason: 'إعفاء / غياب', off: true };
       else if (i === 0 && dates.length > 1 && subjDates.includes(dates[dates.length - 1])) s = { blocked: false, noProctor: true, reason: 'معفى من المراقبة: مادته في اليوم الأخير' };
       st[d][t.id] = s;
     });
@@ -412,57 +457,76 @@ function computeStatus() {
   return st;
 }
 
-function getDay(date) { return state.assignments[date] || (state.assignments[date] = { committees: {}, bus: null, gate: null }); }
-function getSlot(date, key) { const d = getDay(date); if (key === 'bus' || key === 'gate') return d[key] || null; const [, cid, k] = key.split(':'); return (d.committees[cid] || [])[+k] || null; }
-function setSlotRaw(date, key, tid) { const d = getDay(date); if (key === 'bus' || key === 'gate') { d[key] = tid; return; } const [, cid, k] = key.split(':'); (d.committees[cid] = d.committees[cid] || [])[+k] = tid; }
+const emptyDay = () => ({ committees: {}, bus: null, gate: null });
+function getSlot(date, key) { const d = state.assignments[date]; if (!d) return null; if (key === 'bus' || key === 'gate') return d[key] || null; const [, cid, k] = key.split(':'); return (d.committees[cid] || [])[+k] || null; }
+function setSlotRaw(date, key, tid) { const d = state.assignments[date] || (state.assignments[date] = emptyDay()); if (key === 'bus' || key === 'gate') { d[key] = tid; return; } const [, cid, k] = key.split(':'); (d.committees[cid] = d.committees[cid] || [])[+k] = tid; }
 function findSlotOf(date, tid) {
-  const d = getDay(date); if (d.bus === tid) return 'bus'; if (d.gate === tid) return 'gate';
-  for (const cid in d.committees) { if (!committee(cid)) continue; const arr = d.committees[cid]; for (let k = 0; k < arr.length; k++) if (arr[k] === tid) return `c:${cid}:${k}`; }
+  const d = state.assignments[date]; if (!d) return null;
+  if (d.bus === tid) return 'bus'; if (d.gate === tid) return 'gate';
+  const active = activeComms(date);
+  for (const c of active) { const arr = d.committees[c.id] || []; for (let k = 0; k < arr.length; k++) if (arr[k] === tid) return `c:${c.id}:${k}`; }
   return null;
 }
 function canTake(date, key, tid, st) {
   const s = st[date]?.[tid], t = teacher(tid); if (!s || !t || s.blocked) return false;
-  if (key.startsWith('c:')) { if (s.noProctor) return false; const c = committee(key.split(':')[1]); if (c && t.excludedGrades.includes(c.grade)) return false; }
+  if (key === 'bus' || key === 'gate') return !t.noDuty;
+  if (s.noProctor) return false;
+  const c = committee(key.split(':')[1]); if (c && t.excludedGrades.includes(c.grade)) return false;
   return true;
 }
-function proctorDaysOf(tid) { return examDates().filter(d => state.assignments[d] && (findSlotOf(d, tid) || '').startsWith('c:')).length; }
-
-/* ---------- التوزيع التلقائي ---------- */
-function generate() {
-  syncCommittees();
-  const dates = examDates();
-  if (!dates.length) return toast('أضف جدول الاختبارات أولاً');
-  if (!state.teachers.length) return toast('أضف المعلمين أولاً');
-  if (state.generatedAt && !confirm('سيتم استبدال التوزيع الحالي وتعديلاتك اليدوية. هل تريد المتابعة؟')) return;
-  const st = computeStatus();
+/* مجموع التكليفات الفعلية في كل الأيام الموزعة */
+function loads(exceptDate) {
   const L = {}; state.teachers.forEach(t => L[t.id] = { min: 0, days: 0, duty: 0 });
-  const max = +state.settings.maxDays || 99, per = Math.max(1, +state.settings.perCommittee || 1);
-  const asg = {}; let short = 0;
-  dates.forEach(date => {
-    const day = { committees: {}, bus: null, gate: null }; asg[date] = day;
-    const used = new Set(), durs = gradeDurations(date);
-    const comms = state.committees.filter(c => durs[c.grade]);
-    const eligible = c => state.teachers.filter(t => { const s = st[date][t.id]; return !s.blocked && !s.noProctor && !used.has(t.id) && !t.excludedGrades.includes(c.grade) && L[t.id].days < max; });
-    for (let k = 0; k < per; k++) {
-      const order = [...comms].sort((a, b) => eligible(a).length - eligible(b).length); // الأصعب أولاً
-      for (const c of order) {
-        const cand = shuffle(eligible(c)).sort((a, b) => L[a.id].min - L[b.id].min || L[a.id].days - L[b.id].days || L[a.id].duty - L[b.id].duty);
-        const t = cand[0]; day.committees[c.id] = day.committees[c.id] || [];
-        if (t) { day.committees[c.id][k] = t.id; used.add(t.id); L[t.id].days++; L[t.id].min += durs[c.grade]; }
-        else { day.committees[c.id][k] = null; short++; }
-      }
-    }
-    for (const key of ['bus', 'gate']) {
-      const free = shuffle(state.teachers.filter(t => !st[date][t.id].blocked && !used.has(t.id))).sort((a, b) => L[a.id].duty - L[b.id].duty || L[a.id].min - L[b.id].min);
-      if (free[0]) { day[key] = free[0].id; used.add(free[0].id); L[free[0].id].duty++; } else short++;
-    }
+  distDates().forEach(d => {
+    if (d === exceptDate) return;
+    const a = state.assignments[d], durs = gradeDurations(d);
+    activeComms(d).forEach(c => (a.committees[c.id] || []).forEach(tid => { if (tid && L[tid]) { L[tid].min += durs[c.grade]; L[tid].days++; } }));
+    ['bus', 'gate'].forEach(k => { if (a[k] && L[a[k]]) L[a[k]].duty++; });
   });
-  state.assignments = asg; state.generatedAt = new Date().toISOString(); state.stale = false;
-  save(); renderDist(); renderFair();
-  toast(short ? `تم التوزيع مع ${short} خانة فارغة (نقص معلمين)` : 'تم التوزيع بنجاح ✅');
+  return L;
 }
 
-/* ---------- التبديل اليدوي ---------- */
+/* ---------- التوزيع: يملأ الخانات الفارغة فقط في يوم واحد ---------- */
+function fillDay(date) {
+  const st = computeStatus(), per = Math.max(1, +state.settings.perCommittee || 1);
+  const a = state.assignments[date] || (state.assignments[date] = emptyDay());
+  const L = loads(), durs = gradeDurations(date), comms = activeComms(date);
+  // إزالة أي اسم لم يعد مسموحاً له (مثلاً بعد تسجيل غياب)
+  comms.forEach(c => { for (let k = 0; k < per; k++) { const key = `c:${c.id}:${k}`, tid = getSlot(date, key); if (tid && !canTake(date, key, tid, st)) setSlotRaw(date, key, null); } });
+  ['bus', 'gate'].forEach(k => { if (a[k] && !canTake(date, k, a[k], st)) a[k] = null; });
+  const used = new Set();
+  comms.forEach(c => (a.committees[c.id] || []).forEach(x => x && used.add(x))); if (a.bus) used.add(a.bus); if (a.gate) used.add(a.gate);
+  const elig = c => state.teachers.filter(t => { const s = st[date][t.id]; return !s.blocked && !s.noProctor && !used.has(t.id) && !t.excludedGrades.includes(c.grade) && L[t.id].days < maxOf(t); });
+  let filled = 0, short = 0;
+  for (let k = 0; k < per; k++) {
+    const order = comms.filter(c => !getSlot(date, `c:${c.id}:${k}`)).sort((x, y) => elig(x).length - elig(y).length);
+    for (const c of order) {
+      const t = shuffle(elig(c)).sort((x, y) => L[x.id].min - L[y.id].min || L[x.id].days - L[y.id].days || L[x.id].duty - L[y.id].duty)[0];
+      if (t) { setSlotRaw(date, `c:${c.id}:${k}`, t.id); used.add(t.id); L[t.id].days++; L[t.id].min += durs[c.grade]; filled++; }
+      else { setSlotRaw(date, `c:${c.id}:${k}`, null); short++; }
+    }
+  }
+  for (const key of ['bus', 'gate']) {
+    if (a[key]) continue;
+    const t = shuffle(state.teachers.filter(t => !st[date][t.id].blocked && !t.noDuty && !used.has(t.id))).sort((x, y) => L[x.id].duty - L[y.id].duty || L[x.id].min - L[y.id].min)[0];
+    if (t) { a[key] = t.id; used.add(t.id); L[t.id].duty++; filled++; } else short++;
+  }
+  return { filled, short };
+}
+function checkReady() {
+  if (!examDates().length) { toast('أضف جدول الاختبارات أولاً'); return false; }
+  if (!state.teachers.length) { toast('أضف المعلمين أولاً'); return false; }
+  return true;
+}
+function distributeDay(date, redo) {
+  if (!checkReady()) return;
+  if (redo) { if (!confirm(`إعادة توزيع يوم ${dayName(date)}؟ ستُستبدل أسماء هذا اليوم.`)) return; state.assignments[date] = emptyDay(); }
+  const r = fillDay(date);
+  save(); renderDist(); renderFair(); renderHeader();
+  toast(r.short ? `تم توزيع ${dayName(date)} مع ${r.short} خانة فارغة (نقص معلمين)` : `تم توزيع يوم ${dayName(date)} ✅`);
+}
+
+/* ---------- التبديل اليدوي والغياب ---------- */
 function changeSlot(date, key, newTid) {
   const old = getSlot(date, key); newTid = newTid || null; if (old === newTid) return;
   const st = computeStatus();
@@ -473,37 +537,40 @@ function changeSlot(date, key, newTid) {
       if (old && canTake(date, from, old, st)) { setSlotRaw(date, from, old); toast(`تم التبديل بين ${tName(newTid)} و ${tName(old)}`); }
       else { setSlotRaw(date, from, null); if (old) toast(`${tName(old)} لا يناسب الخانة الأخرى، فأصبحت فارغة`); }
     } else toast('تم التعديل');
-    if (key.startsWith('c:') && proctorDaysOf(newTid) > (+state.settings.maxDays || 99)) toast(`تنبيه: ${tName(newTid)} تجاوز الحد الأقصى للأيام`);
+    const t = teacher(newTid);
+    if (key.startsWith('c:') && proctorDaysOf(newTid) > maxOf(t)) toast(`تنبيه: ${t.name} تجاوز حده الأقصى (${maxOf(t)} أيام)`);
   } else setSlotRaw(date, key, null);
   save(); renderDist(); renderFair();
 }
+function proctorDaysOf(tid) { return distDates().filter(d => (findSlotOf(d, tid) || '').startsWith('c:')).length; }
+function markAbsent(date, tid) {
+  const t = teacher(tid); if (!t) return;
+  const slot = findSlotOf(date, tid);
+  if (!t.offDays.includes(date)) t.offDays.push(date);
+  if (slot) setSlotRaw(date, slot, null);
+  let msg = `تم إعفاء ${t.name} في هذا اليوم`;
+  if (slot) { fillDay(date); const rep = getSlot(date, slot); msg += rep ? ` — البديل: ${tName(rep)}` : ' — لا يوجد بديل متاح'; }
+  save(); renderDist(); renderFair(); renderTeachers(); toast(msg);
+}
+function unOff(date, tid) { const t = teacher(tid); if (!t) return; t.offDays = t.offDays.filter(d => d !== date); save(); renderDist(); renderFair(); renderTeachers(); toast(`أُلغي إعفاء ${t.name}، وهو الآن في الاحتياط`); }
 
 /* ---------- العرض ---------- */
-/* اللجان = الصفوف (تُنشأ وتُحذف تلقائياً) */
-function syncCommittees() {
-  const keep = [];
-  state.grades.forEach(g => {
-    const c = state.committees.find(x => x.grade === g && !keep.includes(x));
-    if (c) { c.name = g; keep.push(c); } else keep.push({ id: uid(), name: g, grade: g, room: '' });
-  });
-  state.committees = keep;
-}
 function renderAll() {
   syncCommittees();
-  renderHeader(); renderSettings(); renderGrades(); renderComms(); renderTeacherGrades(); renderTeachers();
+  renderHeader(); renderSettings(); renderGrades(); renderComms(); renderTeacherForm(); renderTeachers();
   renderExamForm(); renderExams(); renderDist(); renderFair(); renderSubjectsDL();
 }
 function renderHeader() {
   $('#hSchool').textContent = state.settings.schoolName || 'منصة توزيع المراقبين';
   $('#sTeachers').textContent = state.teachers.length; $('#sComms').textContent = state.committees.length;
-  $('#sDays').textContent = examDates().length; $('#sExams').textContent = state.exams.length;
+  $('#sDays').textContent = examDates().length; $('#sDist').textContent = distDates().length;
 }
 function renderSettings() { document.querySelectorAll('[data-set]').forEach(i => i.value = state.settings[i.dataset.set] ?? ''); }
 function renderSubjectsDL() {
   const set = new Set(); state.teachers.forEach(t => t.subjects.forEach(s => set.add(s))); state.exams.forEach(e => set.add(e.subject));
   $('#subjectsDL').innerHTML = [...set].map(s => `<option value="${esc(s)}">`).join('');
 }
-function gradeOptions(sel) { return state.grades.map(g => `<option ${g === sel ? 'selected' : ''}>${esc(g)}</option>`).join('') || '<option value="">أضف الصفوف أولاً</option>'; }
+function gradeOptions(sel) { return state.grades.map(g => `<option ${g === sel ? 'selected' : ''}>${esc(g)}</option>`).join(''); }
 function renderGrades() {
   $('#gradesList').innerHTML = state.grades.length ? state.grades.map((g, i) => `<span class="chip">${esc(g)} <button data-act="delGrade" data-i="${i}" title="حذف">✕</button></span>`).join('') : '<div class="hint">لا توجد صفوف بعد</div>';
 }
@@ -513,61 +580,88 @@ function renderComms() {
     <tr><td>${i + 1}</td><td><b>${esc(c.name)}</b></td>
     <td><input type="text" value="${esc(c.room || '')}" data-cedit="room" data-id="${c.id}" placeholder="مثال: الطابق الأول"></td></tr>`).join('')}</tbody></table>`;
 }
-function renderTeacherGrades(checked = []) {
-  $('#tGrades').innerHTML = state.grades.length ? state.grades.map(g => `<label><input type="checkbox" value="${esc(g)}" ${checked.includes(g) ? 'checked' : ''}> ${esc(g)}</label>`).join('') : '<div class="hint">أضف الصفوف من تبويب الإعدادات</div>';
+function renderTeacherForm(t) {
+  const ex = t ? t.excludedGrades : [...document.querySelectorAll('#tGrades input:checked')].map(i => i.value);
+  const off = t ? t.offDays : [...document.querySelectorAll('#tOff input:checked')].map(i => i.value);
+  $('#tGrades').innerHTML = state.grades.length ? state.grades.map(g => `<label><input type="checkbox" value="${esc(g)}" ${ex.includes(g) ? 'checked' : ''}> ${esc(g)}</label>`).join('') : '<div class="hint">أضف الصفوف من تبويب الإعدادات</div>';
+  const dates = examDates();
+  $('#tOff').innerHTML = dates.length ? dates.map(d => `<label><input type="checkbox" value="${d}" ${off.includes(d) ? 'checked' : ''}> ${shortDate(d)}</label>`).join('') : '<div class="hint">أضف أيام الاختبارات أولاً لتظهر هنا</div>';
+  $('#tMaxHint').textContent = 'اتركه فارغاً = ' + (state.settings.maxDays || '—') + ' أيام';
 }
 function renderTeachers() {
   const q = norm($('#tSearch').value);
-  const list = state.teachers.filter(t => !q || norm(t.name).includes(q) || t.subjects.some(s => norm(s).includes(q)));
   if (!state.teachers.length) { $('#teachersList').innerHTML = '<div class="empty"><span class="big">👨‍🏫</span>لم تتم إضافة معلمين بعد</div>'; return; }
-  $('#teachersList').innerHTML = `<table><thead><tr><th>#</th><th>اسم المعلم</th><th>المواد</th><th>لا يراقب في</th><th></th></tr></thead><tbody>${list.map((t, i) => `
+  const list = state.teachers.filter(t => !q || norm(t.name).includes(q) || t.subjects.some(s => norm(s).includes(q)));
+  $('#teachersList').innerHTML = `<table><thead><tr><th>#</th><th>اسم المعلم</th><th>المواد</th><th>لا يراقب في</th><th>حد الأيام</th><th>الإعفاءات</th><th></th></tr></thead><tbody>${list.map((t, i) => `
     <tr><td>${i + 1}</td><td><b>${esc(t.name)}</b></td>
     <td>${t.subjects.map(s => `<span class="chip t">${esc(s)}</span>`).join('')}</td>
     <td>${t.excludedGrades.map(g => `<span class="chip r">${esc(g)}</span>`).join('') || '<span class="hint">—</span>'}</td>
-    <td style="width:120px;white-space:nowrap"><button class="btn btn-g btn-sm" data-act="editTeacher" data-id="${t.id}">✏️</button> <button class="btn btn-d btn-sm" data-act="delTeacher" data-id="${t.id}">🗑️</button></td></tr>`).join('')}</tbody></table>`;
+    <td>${t.maxDays ? `<span class="chip a">${t.maxDays}</span>` : `<span class="hint">${state.settings.maxDays || '—'}</span>`}</td>
+    <td>${t.noDuty ? '<span class="chip a">🚌🚪 بلا مناوبة</span>' : ''}${t.offDays.filter(d => examDates().includes(d)).sort().map(d => `<span class="chip r">🌙 ${shortDate(d)}</span>`).join('') || (t.noDuty ? '' : '<span class="hint">—</span>')}</td>
+    <td style="width:110px;white-space:nowrap"><button class="btn btn-g btn-sm" data-act="editTeacher" data-id="${t.id}">✏️</button> <button class="btn btn-d btn-sm" data-act="delTeacher" data-id="${t.id}">🗑️</button></td></tr>`).join('')}</tbody></table>`;
 }
 function renderExamForm() {
   const sel = $('#eGrade').value || '__all__';
   $('#eGrade').innerHTML = state.grades.length ? `<option value="__all__" ${sel === '__all__' ? 'selected' : ''}>✅ جميع الصفوف</option>` + gradeOptions(sel) : '<option value="">أضف الصفوف أولاً</option>';
-  if (!$('#eDur').options.length) { let h = ''; for (let m = 30; m <= 240; m += 15) h += `<option value="${m}" ${m === 90 ? 'selected' : ''}>${fmtDur(m)}</option>`; $('#eDur').innerHTML = h; }
+  if (!$('#eDur').options.length) $('#eDur').innerHTML = durOptions(90);
+  renderDurGrid();
+}
+function renderDurGrid() {
+  const all = $('#eGrade').value === '__all__' && state.grades.length > 1;
+  $('#eDurGridWrap').hidden = !all; if (!all) return;
+  const prev = {}; document.querySelectorAll('#eDurGrid select').forEach(s => prev[s.dataset.g] = s.value);
+  const def = $('#eDur').value;
+  $('#eDurGrid').innerHTML = state.grades.map(g => `<div class="dg"><b>${esc(g)}</b><select data-g="${esc(g)}">${durOptions(prev[g] || def)}</select></div>`).join('');
 }
 function renderExams() {
   const dates = examDates();
   if (!dates.length) { $('#examsList').innerHTML = '<div class="empty"><span class="big">📅</span>لم تتم إضافة اختبارات بعد</div>'; return; }
   $('#examsList').innerHTML = dates.map((d, i) => {
     const ex = dayExams(d);
-    return `<div class="exam-day"><div class="h"><span>اليوم ${i + 1}: ${dayName(d)} — ${fmtDate(d)}</span><span class="hint">${ex.length} اختبار</span></div>
+    return `<div class="exam-day"><div class="h"><span>اليوم ${i + 1}: ${dayName(d)} — ${fmtDate(d)} ${isDist(d) ? '<span class="chip g">موزّع</span>' : ''}</span><span class="hint">${ex.length} اختبار</span></div>
     <table><tbody>${ex.map(e => {
-      const noComm = !state.committees.some(c => c.grade === e.grade);
       const noTeacher = !state.teachers.some(t => hasSubject(t, e.subject));
-      return `<tr><td><span class="chip">${esc(e.grade)}</span></td><td><b>${esc(e.subject)}</b> ${noComm ? '<span class="chip r">لا توجد لجان لهذا الصف</span>' : ''} ${noTeacher ? '<span class="chip a">لا يوجد معلم لهذه المادة</span>' : ''}</td><td>🕗 ${esc(e.start || '')}</td><td>⏱️ ${fmtDur(e.duration)}</td>
+      return `<tr><td style="width:110px"><span class="chip">${esc(e.grade)}</span></td><td><b>${esc(e.subject)}</b> ${noTeacher ? '<span class="chip a">لا يوجد معلم لهذه المادة</span>' : ''}</td>
+      <td style="width:130px"><input type="time" value="${esc(e.start || '')}" data-ex="start" data-id="${e.id}"></td>
+      <td style="width:190px"><select data-ex="duration" data-id="${e.id}">${durOptions(e.duration)}</select></td>
       <td style="width:60px"><button class="btn btn-d btn-sm" data-act="delExam" data-id="${e.id}">🗑️</button></td></tr>`;
     }).join('')}</tbody></table></div>`;
   }).join('');
 }
 
-function slotSelect(date, key, st, isComm) {
-  const cur = getSlot(date, key), max = +state.settings.maxDays || 99;
+function slotSelect(date, key, st, L) {
+  const cur = getSlot(date, key), isComm = key.startsWith('c:'), c = isComm ? committee(key.split(':')[1]) : null;
   const opts = state.teachers.map(t => {
     const s = st[date][t.id], ok = canTake(date, key, t.id, st);
     let note = '';
     if (s.blocked) note = ' ⛔ ' + s.reason;
+    else if (!isComm && t.noDuty) note = ' ⛔ معفى من المناوبة';
     else if (isComm && s.noProctor) note = ' ⛔ معفى من المراقبة';
-    else if (isComm && committee(key.split(':')[1]) && t.excludedGrades.includes(committee(key.split(':')[1]).grade)) note = ' ⛔ ممنوع في هذا الصف';
+    else if (isComm && c && t.excludedGrades.includes(c.grade)) note = ' ⛔ ممنوع في هذا الصف';
     else {
       const where = findSlotOf(date, t.id);
-      if (where && t.id !== cur) note = where === 'bus' ? ' (مناوبة الحافلات)' : where === 'gate' ? ' (مناوبة البوابة)' : ' (' + (committee(where.split(':')[1])?.name || 'لجنة') + ')';
+      if (where && t.id !== cur) note = where === 'bus' ? ' (الحافلات)' : where === 'gate' ? ' (البوابة)' : ' (' + (committee(where.split(':')[1])?.name || '') + ')';
       else if (!where) note = ' (احتياط)';
-      if (isComm && t.id !== cur && proctorDaysOf(t.id) >= max) note += ' ⚠️ وصل الحد';
+      note += ` • ${fmtDur(L[t.id].min) || '0'}`;
+      if (isComm && t.id !== cur && L[t.id].days >= maxOf(t)) note += ' ⚠️ وصل حده';
     }
     return `<option value="${t.id}" ${t.id === cur ? 'selected' : ''} ${!ok && t.id !== cur ? 'disabled' : ''}>${esc(t.name)}${note}</option>`;
   }).join('');
   return `<span class="slot"><select data-slot="${key}" data-date="${date}" class="${cur ? '' : 'emptyslot'}"><option value="">— فارغ —</option>${opts}</select></span>`;
 }
-
-function dayView(date, idx, st) {
-  const d = getDay(date), durs = gradeDurations(date), per = Math.max(1, +state.settings.perCommittee || 1);
-  const comms = state.committees.filter(c => durs[c.grade]);
+function dayHeader(date, idx, actions) {
+  return `<div class="day-h"><div style="display:flex;gap:12px;align-items:center"><div class="day-num ${isDist(date) ? '' : 'pend'}">${idx + 1}</div><div><h3>${dayName(date)}</h3><div class="date">${fmtDate(date)}</div></div></div>
+    <div>${examGroups(date).map(g => `<span class="chip">${esc(g.subject)}: ${esc(g.label)}</span>`).join('')}</div>
+    <div class="day-actions">${actions}</div></div>`;
+}
+function dayView(date, idx, st, L) {
+  if (!isDist(date)) {
+    const blocked = state.teachers.filter(t => st[date][t.id]?.blocked);
+    return `<div class="day pending">${dayHeader(date, idx, `<button class="btn btn-p" data-act="distDay" data-date="${date}">⚡ توزيع هذا اليوم</button>`)}
+      <div class="day-b"><span class="hint">لم يُوزَّع بعد. ${blocked.length ? `معفون في هذا اليوم: ${blocked.map(t => esc(t.name)).join('، ')}` : ''}</span></div></div>`;
+  }
+  const d = state.assignments[date], durs = gradeDurations(date), per = Math.max(1, +state.settings.perCommittee || 1);
+  const comms = activeComms(date);
   const assigned = new Set();
   comms.forEach(c => (d.committees[c.id] || []).forEach(x => x && assigned.add(x)));
   if (d.bus) assigned.add(d.bus); if (d.gate) assigned.add(d.gate);
@@ -577,42 +671,39 @@ function dayView(date, idx, st) {
   let empty = 0;
   const rows = comms.map(c => {
     const cells = [];
-    for (let k = 0; k < per; k++) { const key = `c:${c.id}:${k}`; if (!getSlot(date, key)) empty++; cells.push(slotSelect(date, key, st, true)); }
+    for (let k = 0; k < per; k++) { const key = `c:${c.id}:${k}`; if (!getSlot(date, key)) empty++; cells.push(slotSelect(date, key, st, L)); }
     return `<tr><td><b>${esc(c.name)}</b></td><td>${esc(gradeSubjects(date, c.grade))} <span class="hint">(${fmtDur(durs[c.grade])})</span></td><td>${esc(c.room || '—')}</td><td>${cells.join(' ')}</td></tr>`;
   }).join('');
   if (!d.bus) empty++; if (!d.gate) empty++;
+  const absentOpts = state.teachers.filter(t => !st[date][t.id]?.blocked).map(t => `<option value="${t.id}">${esc(t.name)}</option>`).join('');
   return `<div class="day">
-    <div class="day-h"><div style="display:flex;gap:12px;align-items:center"><div class="day-num">${idx + 1}</div><div><h3>${dayName(date)}</h3><div class="date">${fmtDate(date)}</div></div></div>
-      <div>${examGroups(date).map(g => `<span class="chip">${esc(g.subject)}: ${esc(g.label)}</span>`).join('')}</div>
-      <button class="btn btn-g btn-sm" data-act="printDay" data-date="${date}">🖨️ طباعة هذا اليوم</button></div>
+    ${dayHeader(date, idx, `<button class="btn btn-g btn-sm" data-act="printDay" data-date="${date}">🖨️ طباعة</button><button class="btn btn-g btn-sm" data-act="redoDay" data-date="${date}">🔄 إعادة التوزيع</button><button class="btn btn-d btn-sm" data-act="clearDay" data-date="${date}">✕ إلغاء</button>`)}
     <div class="day-b">
+      <div class="absent-bar"><span>🙋‍♂️ <b>غياب أو إعفاء معلم في هذا اليوم:</b></span><select data-absent="${date}"><option value="">اختر المعلم...</option>${absentOpts}</select><span class="hint">يُعفى من كل المهام ويُختار بديله تلقائياً بعدالة</span></div>
       ${comms.length ? `<table><thead><tr><th>اللجنة (الصف)</th><th>المادة</th><th>المكان</th><th>المراقب</th></tr></thead><tbody>${rows}</tbody></table>` : '<div class="warn">لا توجد لجان للصفوف التي لديها اختبار في هذا اليوم</div>'}
       <div class="duties">
-        <div class="duty bus"><b>🚌 مناوبة الحافلات</b>${slotSelect(date, 'bus', st, false)}</div>
-        <div class="duty gate"><b>🚪 مناوبة البوابة الرئيسية</b>${slotSelect(date, 'gate', st, false)}</div>
+        <div class="duty bus"><b>🚌 مناوبة الحافلات</b>${slotSelect(date, 'bus', st, L)}</div>
+        <div class="duty gate"><b>🚪 مناوبة البوابة الرئيسية</b>${slotSelect(date, 'gate', st, L)}</div>
       </div>
       <div class="sec-t">🧍 المعلمون الاحتياط (${reserve.length})</div>
       <div>${reserve.map(t => `<span class="chip g">${esc(t.name)}${st[date][t.id].noProctor ? ' 🎁' : ''}</span>`).join('') || '<span class="hint">لا يوجد</span>'}</div>
-      ${blocked.length ? `<div class="sec-t">⛔ غير مكلّفين اليوم (${blocked.length})</div><div>${blocked.map(t => `<span class="chip r" title="${esc(st[date][t.id].reason)}">${esc(t.name)} — ${esc(st[date][t.id].reason)}</span>`).join('')}</div>` : ''}
+      ${blocked.length ? `<div class="sec-t">⛔ غير مكلّفين اليوم (${blocked.length})</div><div>${blocked.map(t => { const s = st[date][t.id]; return `<span class="chip ${s.off ? 'a' : 'r'}">${esc(t.name)} — ${esc(s.reason)}${s.off ? ` <button data-act="unOff" data-date="${date}" data-id="${t.id}" title="إلغاء الإعفاء">✕</button>` : ''}</span>`; }).join('')}</div>` : ''}
       ${exemptP.length ? `<div class="hint" style="margin-top:6px">🎁 معفى من المراقبة اليوم (مادته في اليوم الأخير): ${exemptP.map(t => esc(t.name)).join('، ')}</div>` : ''}
-      ${empty ? `<div class="warn">⚠️ يوجد ${empty} خانة فارغة في هذا اليوم — أضف معلمين أو خفّف القيود أو ارفع الحد الأقصى للأيام</div>` : ''}
+      ${empty ? `<div class="warn">⚠️ يوجد ${empty} خانة فارغة <button class="btn btn-p btn-sm" data-act="fillDay" data-date="${date}">🪄 تعبئة الخانات الفارغة</button></div>` : ''}
     </div></div>`;
 }
 function renderDist() {
   renderHeader();
   const dates = examDates();
-  $('#genInfo').textContent = state.generatedAt ? 'آخر توزيع: ' + new Date(state.generatedAt).toLocaleString('ar-u-nu-latn') : 'لم يتم التوزيع بعد — اضغط «توزيع تلقائي»';
-  $('#staleNotice').innerHTML = state.stale ? '<div class="notice">⚠️ عدّلت بيانات المعلمين أو الاختبارات أو اللجان بعد آخر توزيع. يُنصح بإعادة التوزيع.</div>' : '';
-  if (!state.generatedAt || !dates.length) { $('#distList').innerHTML = '<div class="card empty"><span class="big">🧩</span>أدخل الصفوف واللجان والمعلمين والاختبارات ثم اضغط «توزيع تلقائي»</div>'; return; }
-  const st = computeStatus();
-  $('#distList').innerHTML = dates.map((d, i) => dayView(d, i, st)).join('');
+  if (!dates.length) { $('#distList').innerHTML = '<div class="card empty"><span class="big">🧩</span>أدخل الصفوف والمعلمين وجدول الاختبارات أولاً</div>'; return; }
+  const st = computeStatus(), L = loads();
+  $('#distList').innerHTML = dates.map((d, i) => dayView(d, i, st, L)).join('');
 }
 function fairData() {
-  const dates = examDates(), st = computeStatus();
+  const st = computeStatus();
   return state.teachers.map(t => {
     const r = { t, days: 0, min: 0, bus: 0, gate: 0, reserve: 0, off: 0 };
-    dates.forEach(d => {
-      if (!state.assignments[d]) return;
+    distDates().forEach(d => {
       const s = st[d][t.id]; if (s.blocked) { r.off++; return; }
       const w = findSlotOf(d, t.id);
       if (!w) r.reserve++;
@@ -624,10 +715,10 @@ function fairData() {
   });
 }
 function renderFair() {
-  if (!state.generatedAt) { $('#fairList').innerHTML = '<div class="empty"><span class="big">⚖️</span>سيظهر الملخص بعد التوزيع</div>'; return; }
-  const data = fairData(), maxMin = Math.max(1, ...data.map(r => r.min)), max = +state.settings.maxDays || 99;
+  if (!distDates().length) { $('#fairList').innerHTML = '<div class="empty"><span class="big">⚖️</span>سيظهر الملخص بعد توزيع أول يوم</div>'; return; }
+  const data = fairData(), maxMin = Math.max(1, ...data.map(r => r.min));
   $('#fairList').innerHTML = `<table><thead><tr><th>المعلم</th><th>أيام المراقبة</th><th>ساعات المراقبة</th><th></th><th>🚌 حافلات</th><th>🚪 بوابة</th><th>احتياط</th><th>أيام بلا تكليف</th></tr></thead><tbody>${data.sort((a, b) => b.min - a.min).map(r => `
-    <tr><td><b>${esc(r.t.name)}</b></td><td>${r.days > max ? `<span class="chip r">${r.days} تجاوز</span>` : r.days}</td><td>${fmtDur(r.min) || '—'}</td>
+    <tr><td><b>${esc(r.t.name)}</b>${r.t.noDuty ? ' <span class="chip a">بلا مناوبة</span>' : ''}</td><td>${r.days > maxOf(r.t) ? `<span class="chip r">${r.days} / ${maxOf(r.t)} تجاوز</span>` : `${r.days} <span class="hint">/ ${maxOf(r.t)}</span>`}</td><td>${fmtDur(r.min) || '—'}</td>
     <td style="width:140px"><div class="bar"><i style="width:${r.min / maxMin * 100}%"></i></div></td><td>${r.bus}</td><td>${r.gate}</td><td>${r.reserve}</td><td>${r.off}</td></tr>`).join('')}</tbody></table>`;
 }
 
@@ -639,8 +730,8 @@ function pdfHead(date, idx) {
 }
 function pdfSign() { return `<div class="p-sign"><div>رئيس لجنة الاختبارات<i></i></div><div>مدير المدرسة${state.settings.principal ? ': ' + esc(state.settings.principal) : ''}<i></i></div></div>`; }
 function pdfDay(date, idx, st) {
-  const d = getDay(date), durs = gradeDurations(date), per = Math.max(1, +state.settings.perCommittee || 1);
-  const comms = state.committees.filter(c => durs[c.grade]);
+  const d = state.assignments[date], per = Math.max(1, +state.settings.perCommittee || 1);
+  const comms = activeComms(date);
   const assigned = new Set(); comms.forEach(c => (d.committees[c.id] || []).forEach(x => x && assigned.add(x))); if (d.bus) assigned.add(d.bus); if (d.gate) assigned.add(d.gate);
   const reserve = state.teachers.filter(t => !st[date][t.id]?.blocked && !assigned.has(t.id));
   const blocked = state.teachers.filter(t => st[date][t.id]?.blocked);
@@ -648,24 +739,25 @@ function pdfDay(date, idx, st) {
   const row = (name, place) => `<tr><td class="c">${++n}</td><td><b>${esc(name || '—')}</b></td><td>${place}</td><td class="sig"></td><td class="note"></td></tr>`;
   const sec = (title, cls) => `<tr class="p-sec ${cls}"><td colspan="5">${title}</td></tr>`;
   let rows = sec('👁️ المراقبون', 's1');
-  comms.forEach(c => { for (let k = 0; k < per; k++) rows += row(tName(getSlot(date, `c:${c.id}:${k}`)), `لجنة ${esc(c.name)}${c.room ? ` <small>(${esc(c.room)})</small>` : ''}`); });
+  comms.forEach(c => { for (let k = 0; k < per; k++) rows += row(tName(getSlot(date, `c:${c.id}:${k}`)), `${esc(c.name)}${c.room ? ` <small>(${esc(c.room)})</small>` : ''}`); });
   rows += sec('🛡️ المناوبة', 's2');
   rows += row(tName(d.bus), 'مناوبة الحافلات') + row(tName(d.gate), 'مناوبة البوابة الرئيسية');
   if (reserve.length) { rows += sec('🧍 الاحتياط', 's3'); reserve.forEach(t => rows += row(t.name, 'احتياط')); }
   return `<div class="page">${pdfHead(date, idx)}
     <div class="p-exams">${examGroups(date).map(g => `<div class="p-exam"><b>${esc(g.subject)}</b> — ${esc(g.label)} <small>(${esc(g.start || '')} • ${fmtDur(g.duration)})</small></div>`).join('')}</div>
     <table class="p-table p-main"><thead><tr><th style="width:34px">م</th><th>اسم المعلم</th><th>اللجنة / التكليف</th><th style="width:110px">التوقيع</th><th style="width:150px">ملاحظات</th></tr></thead><tbody>${rows}</tbody></table>
-    ${blocked.length ? `<div class="p-box"><h4>⛔ معفون اليوم (اختبار المادة / التصحيح)</h4><div class="p-names">${blocked.map(t => `<span>${esc(t.name)}</span>`).join('')}</div></div>` : ''}
+    ${blocked.length ? `<div class="p-box"><h4>⛔ معفون اليوم</h4><div class="p-names">${blocked.map(t => `<span>${esc(t.name)}</span>`).join('')}</div></div>` : ''}
     ${pdfSign()}</div>`;
 }
 function doPrint(html) { $('#printArea').innerHTML = html; setTimeout(() => window.print(), 300); }
 function printDates(dates) {
-  if (!state.generatedAt) return toast('قم بالتوزيع أولاً');
+  dates = dates.filter(isDist);
+  if (!dates.length) return toast('لا توجد أيام موزعة للطباعة');
   const st = computeStatus(), all = examDates();
   doPrint(dates.map(d => pdfDay(d, all.indexOf(d), st)).join(''));
 }
 function printFair() {
-  if (!state.generatedAt) return toast('قم بالتوزيع أولاً');
+  if (!distDates().length) return toast('وزّع يوماً واحداً على الأقل أولاً');
   const data = fairData().sort((a, b) => a.t.name.localeCompare(b.t.name, 'ar'));
   doPrint(`<div class="page">${pdfHead()}<h3 style="color:#1e1b4b">ملخص تكليفات المعلمين</h3><table class="p-table"><thead><tr><th>م</th><th>المعلم</th><th>أيام المراقبة</th><th>ساعات المراقبة</th><th>حافلات</th><th>بوابة</th><th>احتياط</th></tr></thead><tbody>${data.map((r, i) => `<tr><td>${i + 1}</td><td>${esc(r.t.name)}</td><td>${r.days}</td><td>${fmtDur(r.min) || '—'}</td><td>${r.bus}</td><td>${r.gate}</td><td>${r.reserve}</td></tr>`).join('')}</tbody></table>${pdfSign()}</div>`);
 }
@@ -676,15 +768,13 @@ function sampleData() {
   s.settings.schoolName = 'مدرسة النموذجية للتعليم الأساسي (5-7)';
   s.grades = ['5/1', '5/2', '5/3', '6/1', '6/2', '6/3', '7/1', '7/2', '7/3'];
   const T = [['أحمد السالمي', 'اللغة العربية'], ['خالد الحارثي', 'اللغة العربية'], ['سعيد البلوشي', 'الرياضيات'], ['ناصر الكندي', 'الرياضيات'], ['محمد الهنائي', 'اللغة الإنجليزية'], ['يوسف العبري', 'اللغة الإنجليزية'], ['حمد الشكيلي', 'العلوم'], ['سالم الرواحي', 'العلوم'], ['علي المعمري', 'التربية الإسلامية'], ['راشد الغافري', 'الدراسات الاجتماعية'], ['هلال الوهيبي', 'تقنية المعلومات'], ['مازن الريامي', 'الفنون التشكيلية'], ['عبدالله الحبسي', 'الرياضة المدرسية'], ['فهد اليحيائي', 'المهارات الحياتية'], ['بدر السعدي', 'الموسيقى'], ['ماجد الجابري', 'الدراسات الاجتماعية']];
-  T.forEach(([n, sub], i) => s.teachers.push({ id: uid(), name: n, subjects: [sub], excludedGrades: i === 4 ? ['7/1', '7/2', '7/3'] : [] }));
+  T.forEach(([n, sub], i) => s.teachers.push({ id: uid(), name: n, subjects: [sub], excludedGrades: i === 4 ? ['7/1', '7/2', '7/3'] : [], noDuty: i === 12, maxDays: i === 11 ? 2 : null, offDays: [] }));
   const base = new Date(); base.setDate(base.getDate() + 7);
-  const plan = [['اللغة العربية'], ['الرياضيات'], ['العلوم'], ['التربية الإسلامية'], ['الدراسات الاجتماعية'], ['اللغة الإنجليزية']];
-  let day = 0;
-  plan.forEach(([sub]) => {
+  ['اللغة العربية', 'الرياضيات', 'العلوم', 'التربية الإسلامية', 'الدراسات الاجتماعية', 'اللغة الإنجليزية'].forEach(sub => {
     while ([5, 6].includes(base.getDay())) base.setDate(base.getDate() + 1); // تخطي الجمعة والسبت
     const date = base.toISOString().slice(0, 10);
-    s.grades.forEach(g => s.exams.push({ id: uid(), date, grade: g, subject: sub, start: '08:00', duration: sub === 'التربية الإسلامية' ? 60 : 90 }));
-    base.setDate(base.getDate() + 1); day++;
+    s.grades.forEach(g => s.exams.push({ id: uid(), date, grade: g, subject: sub, start: '08:00', duration: sub === 'التربية الإسلامية' ? 60 : g.startsWith('7') ? 120 : 90 }));
+    base.setDate(base.getDate() + 1);
   });
   return s;
 }
@@ -698,18 +788,19 @@ function importTeachers(file) {
       const wb = XLSX.read(new Uint8Array(r.result), { type: 'array' });
       const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '' });
       const split = v => String(v || '').split(/[,،;\n]/).map(x => x.trim()).filter(Boolean);
-      let start = 0; if (rows[0] && /اسم|name|المعلم/i.test(String(rows[0][0]))) start = 1; // تخطي صف العناوين
+      const yes = v => /^(نعم|yes|y|1|true|✓|x|صح)$/i.test(String(v || '').trim());
+      let start = 0; if (rows[0] && /اسم|name|المعلم/i.test(String(rows[0][0]))) start = 1;
       let added = 0, updated = 0, newGrades = 0;
       rows.slice(start).forEach(row => {
         const name = String(row[0] || '').trim(); if (!name) return;
-        const subjects = split(row[1]), excludedGrades = split(row[2]);
-        excludedGrades.forEach(g => { if (!state.grades.includes(g)) { state.grades.push(g); newGrades++; } });
+        const data = { subjects: split(row[1]), excludedGrades: split(row[2]), noDuty: yes(row[3]), maxDays: +row[4] || null };
+        data.excludedGrades.forEach(g => { if (!state.grades.includes(g)) { state.grades.push(g); newGrades++; } });
         const ex = state.teachers.find(t => norm(t.name) === norm(name));
-        if (ex) { ex.subjects = subjects; ex.excludedGrades = excludedGrades; updated++; }
-        else { state.teachers.push({ id: uid(), name, subjects, excludedGrades }); added++; }
+        if (ex) { Object.assign(ex, data); updated++; }
+        else { state.teachers.push({ id: uid(), name, offDays: [], ...data }); added++; }
       });
       if (!added && !updated) return toast('لم أجد أسماء معلمين في الملف');
-      save(true); renderAll();
+      save(); renderAll();
       toast(`المعلمون المضافون: ${added} — المحدَّثون: ${updated}` + (newGrades ? ` — صفوف جديدة: ${newGrades}` : ''));
     } catch (e) { console.error(e); toast('تعذّرت قراءة الملف، تأكد أنه Excel أو CSV'); }
   };
@@ -724,76 +815,91 @@ document.querySelector('.tabs').addEventListener('click', e => {
 });
 document.addEventListener('input', e => {
   const el = e.target;
-  if (el.dataset.set) { state.settings[el.dataset.set] = el.type === 'number' ? +el.value : el.value; renderHeader(); save(['maxDays', 'perCommittee'].includes(el.dataset.set)); }
+  if (el.dataset.set) { state.settings[el.dataset.set] = el.type === 'number' ? +el.value : el.value; renderHeader(); save(); if (el.dataset.set === 'maxDays') { renderTeacherForm(); renderTeachers(); } }
   if (el.dataset.cedit) { const c = committee(el.dataset.id); if (c) { c[el.dataset.cedit] = el.value; save(); } }
   if (el.id === 'tSearch') renderTeachers();
 });
 document.addEventListener('change', e => {
   const el = e.target;
   if (el.dataset.slot) changeSlot(el.dataset.date, el.dataset.slot, el.value);
+  if (el.dataset.absent && el.value) { const t = teacher(el.value); if (confirm(`تسجيل غياب/إعفاء ${t.name} في هذا اليوم؟`)) markAbsent(el.dataset.absent, el.value); else el.value = ''; }
+  if (el.dataset.ex) { const x = state.exams.find(q => q.id === el.dataset.id); if (x) { x[el.dataset.ex] = el.dataset.ex === 'duration' ? +el.value : el.value; save(); renderDist(); renderFair(); toast('تم تعديل الاختبار'); } }
+  if (el.id === 'eGrade') renderDurGrid();
+  if (el.id === 'eDur') document.querySelectorAll('#eDurGrid select').forEach(s => s.value = el.value);
   if (el.id === 'teachersFile' && el.files[0]) { importTeachers(el.files[0]); el.value = ''; }
   if (el.id === 'importFile' && el.files[0]) {
     const r = new FileReader();
-    r.onload = () => { try { state = Object.assign(defaultState(), JSON.parse(r.result)); save(); renderAll(); toast('تم استرجاع النسخة ✅'); } catch { toast('الملف غير صالح'); } el.value = ''; };
+    r.onload = () => { try { state = JSON.parse(r.result); normalize(); save(); renderAll(); toast('تم استرجاع النسخة ✅'); } catch { toast('الملف غير صالح'); } el.value = ''; };
     r.readAsText(el.files[0]);
   }
 });
-function resetTeacherForm() { $('#tId').value = ''; $('#tName').value = ''; $('#tSubjects').value = ''; renderTeacherGrades(); $('#tFormTitle').textContent = '➕ إضافة معلم'; $('#tCancel').hidden = true; }
+function resetTeacherForm() { $('#tId').value = ''; $('#tName').value = ''; $('#tSubjects').value = ''; $('#tMax').value = ''; $('#tNoDuty').checked = false; renderTeacherForm({ excludedGrades: [], offDays: [] }); $('#tFormTitle').textContent = '➕ إضافة معلم'; $('#tCancel').hidden = true; }
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b) return;
-  const a = b.dataset.act, id = b.dataset.id;
+  const a = b.dataset.act, id = b.dataset.id, date = b.dataset.date;
   switch (a) {
     case 'addGrade': {
       const vals = $('#gradeIn').value.split(/[,،\n]/).map(x => x.trim()).filter(Boolean); if (!vals.length) return;
       const nw = vals.filter(v => !state.grades.includes(v)); if (!nw.length) return toast('الصف موجود');
-      state.grades.push(...nw); $('#gradeIn').value = ''; save(true); renderAll(); toast(`تمت إضافة ${nw.length} صف/لجنة`); break;
+      state.grades.push(...nw); $('#gradeIn').value = ''; save(); renderAll(); toast(`تمت إضافة ${nw.length} صف/لجنة`); break;
     }
-    case 'delGrade': { const g = state.grades[+b.dataset.i]; if (!confirm(`حذف الصف «${g}» ولجنته؟`)) return; state.grades.splice(+b.dataset.i, 1); state.committees = state.committees.filter(c => c.grade !== g); save(true); renderAll(); break; }
+    case 'delGrade': { const g = state.grades[+b.dataset.i]; if (!confirm(`حذف الصف «${g}» ولجنته؟`)) return; state.grades.splice(+b.dataset.i, 1); save(); renderAll(); break; }
     case 'saveTeacher': {
       const name = $('#tName').value.trim(); if (!name) return toast('اكتب اسم المعلم');
-      const subjects = $('#tSubjects').value.split(/[,،\n]/).map(s => s.trim()).filter(Boolean);
-      const excludedGrades = [...document.querySelectorAll('#tGrades input:checked')].map(i => i.value);
+      const data = {
+        name, subjects: $('#tSubjects').value.split(/[,،\n]/).map(s => s.trim()).filter(Boolean),
+        excludedGrades: [...document.querySelectorAll('#tGrades input:checked')].map(i => i.value),
+        offDays: [...document.querySelectorAll('#tOff input:checked')].map(i => i.value),
+        noDuty: $('#tNoDuty').checked, maxDays: +$('#tMax').value || null
+      };
       const tid = $('#tId').value;
-      if (tid) Object.assign(teacher(tid), { name, subjects, excludedGrades });
-      else state.teachers.push({ id: uid(), name, subjects, excludedGrades });
-      save(true); resetTeacherForm(); renderTeachers(); renderHeader(); renderSubjectsDL(); toast('تم حفظ المعلم ✅'); break;
+      if (tid) Object.assign(teacher(tid), data); else state.teachers.push({ id: uid(), ...data });
+      save(); resetTeacherForm(); renderTeachers(); renderHeader(); renderSubjectsDL(); renderDist(); renderFair(); toast('تم حفظ المعلم ✅'); break;
     }
     case 'editTeacher': {
       const t = teacher(id); $('#tId').value = t.id; $('#tName').value = t.name; $('#tSubjects').value = t.subjects.join('، ');
-      renderTeacherGrades(t.excludedGrades); $('#tFormTitle').textContent = '✏️ تعديل: ' + t.name; $('#tCancel').hidden = false; window.scrollTo({ top: 0, behavior: 'smooth' }); break;
+      $('#tMax').value = t.maxDays || ''; $('#tNoDuty').checked = t.noDuty;
+      renderTeacherForm(t); $('#tFormTitle').textContent = '✏️ تعديل: ' + t.name; $('#tCancel').hidden = false; window.scrollTo({ top: 0, behavior: 'smooth' }); break;
     }
     case 'cancelTeacher': resetTeacherForm(); break;
-    case 'delTeacher': if (!confirm(`حذف المعلم «${tName(id)}»؟`)) return; state.teachers = state.teachers.filter(t => t.id !== id); save(true); renderTeachers(); renderHeader(); renderDist(); break;
+    case 'delTeacher': if (!confirm(`حذف المعلم «${tName(id)}»؟`)) return; state.teachers = state.teachers.filter(t => t.id !== id); save(); renderTeachers(); renderHeader(); renderDist(); renderFair(); break;
     case 'addExam': {
-      const date = $('#eDate').value, g = $('#eGrade').value, subject = $('#eSubject').value.trim(), start = $('#eStart').value, duration = +$('#eDur').value;
-      if (!date || !g || !subject || !duration) return toast('أكمل بيانات الاختبار');
+      const d = $('#eDate').value, g = $('#eGrade').value, subject = $('#eSubject').value.trim(), start = $('#eStart').value, dur = +$('#eDur').value;
+      if (!d || !g || !subject) return toast('أكمل بيانات الاختبار');
+      const grid = {}; document.querySelectorAll('#eDurGrid select').forEach(s => grid[s.dataset.g] = +s.value);
       const grades = g === '__all__' ? state.grades : [g];
       let added = 0;
       grades.forEach(grade => {
-        if (state.exams.some(x => x.date === date && x.grade === grade && norm(x.subject) === norm(subject))) return;
-        state.exams.push({ id: uid(), date, grade, subject, start, duration }); added++;
+        if (state.exams.some(x => x.date === d && x.grade === grade && norm(x.subject) === norm(subject))) return;
+        state.exams.push({ id: uid(), date: d, grade, subject, start, duration: g === '__all__' ? (grid[grade] || dur) : dur }); added++;
       });
       if (!added) return toast('هذا الاختبار مضاف مسبقاً');
       $('#eSubject').value = '';
-      save(true); renderExams(); renderHeader(); renderSubjectsDL(); toast(added > 1 ? `تمت إضافة الاختبار لـ ${added} صفوف` : 'تمت إضافة الاختبار'); break;
+      save(); renderExams(); renderHeader(); renderSubjectsDL(); renderTeacherForm(); renderDist();
+      toast(added > 1 ? `تمت إضافة الاختبار لـ ${added} صفوف` : 'تمت إضافة الاختبار'); break;
     }
-    case 'delExam': state.exams = state.exams.filter(x => x.id !== id); save(true); renderExams(); renderHeader(); break;
+    case 'delExam': state.exams = state.exams.filter(x => x.id !== id); save(); renderExams(); renderHeader(); renderTeacherForm(); renderDist(); renderFair(); break;
+    case 'distDay': distributeDay(date); break;
+    case 'redoDay': distributeDay(date, true); break;
+    case 'distNext': { const d = examDates().find(x => !isDist(x)); if (!d) return toast('تم توزيع جميع الأيام'); distributeDay(d); break; }
+    case 'fillDay': { const r = fillDay(date); save(); renderDist(); renderFair(); toast(r.short ? `بقيت ${r.short} خانة بدون معلم متاح` : 'تمت التعبئة ✅'); break; }
+    case 'clearDay': if (!confirm(`إلغاء توزيع يوم ${dayName(date)}؟`)) return; delete state.assignments[date]; save(); renderDist(); renderFair(); break;
+    case 'unOff': unOff(date, id); break;
+    case 'printAll': printDates(examDates()); break;
+    case 'printDay': printDates([date]); break;
+    case 'printFair': printFair(); break;
     case 'teacherTemplate': {
       if (!window.XLSX) return toast('تعذّر تحميل مكتبة Excel، تحقق من الإنترنت');
-      const rows = [['اسم المعلم', 'المواد', 'الصفوف الممنوعة'], ['أحمد السالمي', 'اللغة العربية', ''], ['سعيد البلوشي', 'الرياضيات، العلوم', 'الصف السابع']];
-      const ws = XLSX.utils.aoa_to_sheet(rows); ws['!cols'] = [{ wch: 28 }, { wch: 34 }, { wch: 30 }]; ws['!views'] = [{ RTL: true }];
+      const rows = [['اسم المعلم', 'المواد', 'الصفوف الممنوعة', 'معفى من المناوبة', 'أقصى أيام مراقبة'], ['أحمد السالمي', 'اللغة العربية', '', 'لا', ''], ['سعيد البلوشي', 'الرياضيات، العلوم', '7/1، 7/2', 'نعم', 3]];
+      const ws = XLSX.utils.aoa_to_sheet(rows); ws['!cols'] = [{ wch: 26 }, { wch: 30 }, { wch: 24 }, { wch: 18 }, { wch: 18 }];
       const wb = XLSX.utils.book_new(); wb.Workbook = { Views: [{ RTL: true }] }; XLSX.utils.book_append_sheet(wb, ws, 'المعلمون');
       XLSX.writeFile(wb, 'نموذج-المعلمين.xlsx'); break;
     }
-    case 'generate': generate(); break;
-    case 'printAll': printDates(examDates()); break;
-    case 'printDay': printDates([b.dataset.date]); break;
-    case 'printFair': printFair(); break;
     case 'exportJson': {
       const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
       const l = document.createElement('a'); l.href = URL.createObjectURL(blob); l.download = 'نسخة-توزيع-المراقبين.json'; l.click(); break;
     }
-    case 'sample': if (!confirm('سيتم استبدال بياناتك الحالية ببيانات تجريبية. متابعة؟')) return; state = sampleData(); save(); renderAll(); toast('تمت تعبئة بيانات تجريبية — اذهب لتبويب التوزيع'); break;
+    case 'sample': if (!confirm('سيتم استبدال بياناتك الحالية ببيانات تجريبية. متابعة؟')) return; state = sampleData(); normalize(); save(); renderAll(); toast('تمت تعبئة بيانات تجريبية — اذهب لتبويب التوزيع'); break;
     case 'resetAll': if (!confirm('هل أنت متأكد من مسح كل البيانات نهائياً؟')) return; state = defaultState(); save(); renderAll(); toast('تم مسح البيانات'); break;
   }
 });
