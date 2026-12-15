@@ -122,6 +122,9 @@ tr:hover td{background:#fafbff}
 .btn-danger{background:var(--red);color:#fff;box-shadow:0 4px 12px rgba(220,38,38,.25)}
 .maxsel{padding:6px 8px;font-size:13px}
 .maxsel.custom{border-color:var(--amber);background:var(--amber-l);font-weight:700;color:#92400e}
+.fc{border-radius:14px;padding:14px 18px;margin-bottom:16px;box-shadow:var(--shadow)}
+.fc.ok{background:#f0fdf4;border:1.5px solid #86efac;color:#166534}
+.fc.bad{background:#fef2f2;border:1.5px solid #fca5a5;color:#991b1b}
 /* ===== الطباعة / PDF ===== */
 #printArea{display:none}
 @media print{
@@ -181,7 +184,7 @@ tr:hover td{background:#fafbff}
         <p>منصة توزيع المعلمين على لجان الاختبارات والمناوبة والاحتياط</p>
       </div>
     </div>
-    <div style="display:flex;gap:8px;align-items:center"><span class="ver">الإصدار 11</span><div class="sync"><span class="dot" id="syncDot"></span><span id="syncText">جاري التحميل...</span></div></div>
+    <div style="display:flex;gap:8px;align-items:center"><span class="ver">الإصدار 12</span><div class="sync"><span class="dot" id="syncDot"></span><span id="syncText">جاري التحميل...</span></div></div>
   </header>
 
   <div class="wrap">
@@ -325,11 +328,12 @@ tr:hover td{background:#fafbff}
           <div class="rule">🚫 لا يراقب المعلم يوم اختبار مادته ولا يُكلّف بمناوبة أو احتياط</div>
           <div class="rule">✍️ لا يراقب في اليوم التالي لاختبار مادته (للتصحيح) ولا يُكلّف بشيء</div>
           <div class="rule">🎁 من كان اختبار مادته في اليوم الأخير يُعفى من المراقبة في اليوم الأول</div>
-          <div class="rule">⚖️ العدالة حسب مجموع ساعات المراقبة الفعلية في الأيام الموزعة، مع حد أيام لكل معلم</div>
+          <div class="rule">🔮 عند توزيع أي يوم تُخطَّط كل الأيام القادمة معاً، فلا يحدث نقص في الأيام الأخيرة وتتوازن ساعات المراقبة</div>
           <div class="rule">🚌 يومياً: معلم لمناوبة الحافلات، ومعلم للبوابة (من غير المعفيين)، والبقية احتياط</div>
           <div class="rule">🔁 للتبديل: اختر اسماً من القائمة، وإن كان له دور آخر في اليوم نفسه يتبادلان</div>
         </div>
       </div>
+      <div id="forecast"></div>
       <div id="distList"></div>
     </section>
 
@@ -510,32 +514,150 @@ function loads(exceptDate) {
   return L;
 }
 
-/* ---------- التوزيع: يملأ الخانات الفارغة فقط في يوم واحد ---------- */
+/* =====================================================================
+   التخطيط المسبق: يخطط كل الأيام غير الموزعة معاً (تدفق بأقل تكلفة)
+   حتى لا تُستهلك حصص المعلمين في الأيام الأولى فيحدث نقص في الأيام الأخيرة،
+   ثم يحسّن توازن ساعات المراقبة بين المعلمين.
+   ===================================================================== */
+function minCostFlow(n, edges, S, T) {
+  const g = Array.from({ length: n }, () => []), E = [];
+  const add = (u, v, cap, cost) => { g[u].push(E.length); E.push({ v, cap, cost }); g[v].push(E.length); E.push({ v: u, cap: 0, cost: -cost }); };
+  edges.forEach(e => add(...e));
+  let flow = 0;
+  const dist = new Float64Array(n), inq = new Uint8Array(n), pe = new Int32Array(n);
+  while (true) {
+    dist.fill(Infinity); pe.fill(-1); dist[S] = 0;
+    const q = [S]; inq.fill(0); inq[S] = 1; let h = 0;
+    while (h < q.length) {
+      const u = q[h++]; inq[u] = 0;
+      for (const id of g[u]) { const e = E[id]; if (e.cap > 0 && dist[u] + e.cost < dist[e.v]) { dist[e.v] = dist[u] + e.cost; pe[e.v] = id; if (!inq[e.v]) { inq[e.v] = 1; q.push(e.v); } } }
+    }
+    if (dist[T] === Infinity) break;
+    let v = T; while (v !== S) { const id = pe[v]; E[id].cap--; E[id ^ 1].cap++; v = E[id ^ 1].v; }
+    flow++;
+  }
+  return { flow, E };
+}
+function planDays(dates, random, prefer) {
+  const st = computeStatus(), per = Math.max(1, +state.settings.perCommittee || 1), T = state.teachers;
+  const base = {}; T.forEach(t => base[t.id] = { min: 0, days: 0 });
+  distDates().forEach(d => {
+    if (dates.includes(d)) return;
+    const a = state.assignments[d], durs = gradeDurations(d);
+    activeComms(d).forEach(c => (a.committees[c.id] || []).forEach(tid => { if (tid && base[tid]) { base[tid].min += durs[c.grade]; base[tid].days++; } }));
+  });
+  const used = {}, slots = [];
+  dates.forEach(d => {
+    used[d] = new Set(); const a = state.assignments[d], durs = gradeDurations(d);
+    activeComms(d).forEach(c => { for (let k = 0; k < per; k++) {
+      const key = `c:${c.id}:${k}`, tid = a ? getSlot(d, key) : null;
+      if (tid && base[tid]) { used[d].add(tid); base[tid].min += durs[c.grade]; base[tid].days++; }
+      else slots.push({ d, key, grade: c.grade, dur: durs[c.grade] });
+    } });
+    if (a) { if (a.bus) used[d].add(a.bus); if (a.gate) used[d].add(a.gate); }
+  });
+  const okFor = (t, s) => { const x = st[s.d][t.id]; return x && !x.blocked && !x.noProctor && !used[s.d].has(t.id) && !t.excludedGrades.includes(s.grade); };
+  // --- بناء شبكة التدفق ---
+  let n = 2; const S = 0, SNK = 1, edges = [], tNode = {}, xNode = {};
+  const avgDur = slots.length ? slots.reduce((a, s) => a + s.dur, 0) / slots.length : 60;
+  T.forEach(t => {
+    const rc = Math.max(0, maxOf(t) - base[t.id].days); if (!rc) return;
+    const days = dates.filter(d => slots.some(s => s.d === d && okFor(t, s))); if (!days.length) return;
+    tNode[t.id] = n++;
+    for (let k = 1; k <= Math.min(rc, days.length); k++) { // تكلفة متصاعدة = توزيع متوازن
+      const tot = base[t.id].min + k * avgDur;
+      edges.push([S, tNode[t.id], 1, Math.round(tot * tot / 10)]);
+    }
+    days.forEach(d => { xNode[t.id + '|' + d] = n++; edges.push([tNode[t.id], xNode[t.id + '|' + d], 1, 0]); });
+  });
+  const sNode = slots.map(() => n++);
+  slots.forEach((s, i) => {
+    edges.push([sNode[i], SNK, 1, s.d === prefer ? -1e7 : 0]); // اليوم الجاري يُملأ أولاً عند النقص الحتمي
+    T.forEach(t => { const x = xNode[t.id + '|' + s.d]; if (x !== undefined && okFor(t, s)) edges.push([x, sNode[i], 1, random ? Math.floor(Math.random() * 40) : 0]); });
+  });
+  const { E } = minCostFlow(n, edges, S, SNK);
+  // --- قراءة النتيجة ---
+  const assign = slots.map(() => null), nodeT = {}, nodeD = {};
+  Object.entries(xNode).forEach(([k, v]) => { const [tid, d] = k.split('|'); nodeT[v] = tid; nodeD[v] = d; });
+  const slotOfNode = {}; sNode.forEach((v, i) => slotOfNode[v] = i);
+  for (let id = 0; id < E.length; id += 2) {
+    const e = E[id], from = E[id + 1].v;
+    if (e.cap === 0 && slotOfNode[e.v] !== undefined && nodeT[from] !== undefined) assign[slotOfNode[e.v]] = nodeT[from];
+  }
+  // --- تحسين توازن الساعات (تبديلات محلية) ---
+  const tm = {}, td = {}; T.forEach(t => { tm[t.id] = base[t.id].min; td[t.id] = base[t.id].days; });
+  slots.forEach((s, i) => { const tid = assign[i]; if (tid) { tm[tid] += s.dur; td[tid]++; used[s.d].add(tid); } });
+  const f = (m, dd) => m * m + 0.5 * (dd * avgDur) * (dd * avgDur);
+  for (let pass = 0; pass < 25; pass++) {
+    let improved = false;
+    slots.forEach((s, i) => {
+      const A = assign[i]; if (!A) return;
+      T.forEach(B => { // استبدال بمعلم متاح أقل عبئاً
+        if (B.id === A || !okFor(B, s) || td[B.id] + 1 > maxOf(B)) return;
+        const delta = f(tm[A] - s.dur, td[A] - 1) + f(tm[B.id] + s.dur, td[B.id] + 1) - f(tm[A], td[A]) - f(tm[B.id], td[B.id]);
+        if (delta < -1) { used[s.d].delete(A); used[s.d].add(B.id); tm[A] -= s.dur; td[A]--; tm[B.id] += s.dur; td[B.id]++; assign[i] = B.id; improved = true; }
+      });
+    });
+    slots.forEach((s, i) => slots.forEach((s2, j) => { // تبادل لجنتين في اليوم نفسه
+      if (j <= i || s.d !== s2.d || s.dur === s2.dur || !assign[i] || !assign[j]) return;
+      const A = assign[i], C = assign[j], tA = teacher(A), tC = teacher(C);
+      if (tA.excludedGrades.includes(s2.grade) || tC.excludedGrades.includes(s.grade)) return;
+      const dl = s2.dur - s.dur;
+      const delta = f(tm[A] + dl, td[A]) + f(tm[C] - dl, td[C]) - f(tm[A], td[A]) - f(tm[C], td[C]);
+      if (delta < -1) { tm[A] += dl; tm[C] -= dl; assign[i] = C; assign[j] = A; improved = true; }
+    }));
+    if (!improved) break;
+  }
+  return { slots, assign, tm, td };
+}
+
+/* يوزّع الخانات الفارغة في يوم واحد اعتماداً على خطة تشمل كل الأيام القادمة */
 function fillDay(date) {
-  const st = computeStatus(), per = Math.max(1, +state.settings.perCommittee || 1);
+  const st = computeStatus();
   const a = state.assignments[date] || (state.assignments[date] = emptyDay());
-  const L = loads(), durs = gradeDurations(date), comms = activeComms(date);
-  // إزالة أي اسم لم يعد مسموحاً له (مثلاً بعد تسجيل غياب)
+  const per = Math.max(1, +state.settings.perCommittee || 1), comms = activeComms(date);
   comms.forEach(c => { for (let k = 0; k < per; k++) { const key = `c:${c.id}:${k}`, tid = getSlot(date, key); if (tid && !canTake(date, key, tid, st)) setSlotRaw(date, key, null); } });
   ['bus', 'gate'].forEach(k => { if (a[k] && !canTake(date, k, a[k], st)) a[k] = null; });
-  const used = new Set();
-  comms.forEach(c => (a.committees[c.id] || []).forEach(x => x && used.add(x))); if (a.bus) used.add(a.bus); if (a.gate) used.add(a.gate);
-  const elig = c => state.teachers.filter(t => { const s = st[date][t.id]; return !s.blocked && !s.noProctor && !used.has(t.id) && !t.excludedGrades.includes(c.grade) && L[t.id].days < maxOf(t); });
+  const future = examDates().filter(d => d === date || !isDist(d));
+  const plan = planDays(future, true, date);
   let filled = 0, short = 0;
-  for (let k = 0; k < per; k++) {
-    const order = comms.filter(c => !getSlot(date, `c:${c.id}:${k}`)).sort((x, y) => elig(x).length - elig(y).length);
-    for (const c of order) {
-      const t = shuffle(elig(c)).sort((x, y) => L[x.id].min - L[y.id].min || L[x.id].days - L[y.id].days || L[x.id].duty - L[y.id].duty)[0];
-      if (t) { setSlotRaw(date, `c:${c.id}:${k}`, t.id); used.add(t.id); L[t.id].days++; L[t.id].min += durs[c.grade]; filled++; }
-      else { setSlotRaw(date, `c:${c.id}:${k}`, null); short++; }
-    }
-  }
+  plan.slots.forEach((s, i) => { if (s.d !== date) return; if (plan.assign[i]) { setSlotRaw(date, s.key, plan.assign[i]); filled++; } else { setSlotRaw(date, s.key, null); short++; } });
+  // المناوبة: الأقل مناوبات ثم الأقل عبئاً في الخطة الكاملة
+  const L = loads(), used = new Set();
+  comms.forEach(c => (a.committees[c.id] || []).forEach(x => x && used.add(x))); if (a.bus) used.add(a.bus); if (a.gate) used.add(a.gate);
   for (const key of ['bus', 'gate']) {
     if (a[key]) continue;
-    const t = shuffle(state.teachers.filter(t => !st[date][t.id].blocked && !t.noDuty && !used.has(t.id))).sort((x, y) => L[x.id].duty - L[y.id].duty || L[x.id].min - L[y.id].min)[0];
+    const t = shuffle(state.teachers.filter(t => !st[date][t.id].blocked && !t.noDuty && !used.has(t.id))).sort((x, y) => L[x.id].duty - L[y.id].duty || (plan.tm[x.id] || 0) - (plan.tm[y.id] || 0))[0];
     if (t) { a[key] = t.id; used.add(t.id); L[t.id].duty++; filled++; } else short++;
   }
   return { filled, short };
+}
+
+/* التوقع: خطة تجريبية للأيام غير الموزعة لعرض النقص المتوقع وتوازن الأنصبة */
+let _fcKey = '', _fc = null;
+function forecast() {
+  const key = JSON.stringify([state.teachers, state.exams, state.grades, state.assignments, state.settings.maxDays, state.settings.perCommittee]);
+  if (key === _fcKey) return _fc;
+  const dates = examDates().filter(d => !isDist(d));
+  const plan = planDays(dates, false);
+  const byDay = {}; dates.forEach(d => byDay[d] = { need: 0, short: 0 });
+  plan.slots.forEach((s, i) => { byDay[s.d].need++; if (!plan.assign[i]) byDay[s.d].short++; });
+  // من يمكنه حل النقص لو رُفع حده؟
+  const st = computeStatus(), helpers = new Set();
+  plan.slots.forEach((s, i) => { if (plan.assign[i]) return; state.teachers.forEach(t => { const x = st[s.d][t.id]; if (x && !x.blocked && !x.noProctor && !t.excludedGrades.includes(s.grade) && plan.td[t.id] >= maxOf(t)) helpers.add(t.id); }); });
+  const active = state.teachers.filter(t => maxOf(t) > 0 && plan.td[t.id] > 0 || plan.tm[t.id] > 0);
+  const mins = active.map(t => plan.tm[t.id]);
+  _fcKey = key; _fc = { dates, byDay, short: Object.values(byDay).reduce((a, b) => a + b.short, 0), helpers: [...helpers], minH: mins.length ? Math.min(...mins) : 0, maxH: mins.length ? Math.max(...mins) : 0 };
+  return _fc;
+}
+function forecastCard() {
+  const fc = forecast(); if (!fc.dates.length) return '';
+  const days = fc.dates.map(d => `<span class="chip ${fc.byDay[d].short ? 'r' : 'g'}">${shortDate(d)}: ${fc.byDay[d].short ? `نقص ${fc.byDay[d].short}` : 'مكتمل ✓'}</span>`).join('');
+  const head = fc.short
+    ? `<div class="fc bad"><b>🔮 التوقع: سيحدث نقص ${fc.short} مراقب في الأيام القادمة حتى مع أفضل توزيع ممكن.</b>
+       <div class="hint">السبب: الحد الأقصى لأيام المعلمين المتاحين لا يكفي. ${fc.helpers.length ? `ارفع حد بعض هؤلاء من تبويب المعلمين: <b>${fc.helpers.slice(0, 12).map(id => esc(tName(id))).join('، ')}</b>` : 'أضف معلمين أو خفّف القيود.'}</div>`
+    : `<div class="fc ok"><b>🔮 التوقع: جميع الأيام القادمة ستكتمل بدون نقص ✅</b>`;
+  return `${head}<div style="margin-top:8px">${days}</div><div class="hint" style="margin-top:6px">ساعات المراقبة المتوقعة في نهاية الاختبارات: من ${fmtDur(fc.minH) || '0'} إلى ${fmtDur(fc.maxH) || '0'} للمعلم</div></div>`;
 }
 function checkReady() {
   if (!examDates().length) { toast('أضف جدول الاختبارات أولاً'); return false; }
@@ -719,7 +841,8 @@ function dayView(date, idx, st, L) {
 function renderDist() {
   renderHeader();
   const dates = examDates();
-  if (!dates.length) { $('#distList').innerHTML = '<div class="card empty"><span class="big">🧩</span>أدخل الصفوف والمعلمين وجدول الاختبارات أولاً</div>'; return; }
+  if (!dates.length) { $('#forecast').innerHTML = ''; $('#distList').innerHTML = '<div class="card empty"><span class="big">🧩</span>أدخل الصفوف والمعلمين وجدول الاختبارات أولاً</div>'; return; }
+  $('#forecast').innerHTML = forecastCard();
   const st = computeStatus(), L = loads();
   $('#distList').innerHTML = dates.map((d, i) => dayView(d, i, st, L)).join('');
 }
