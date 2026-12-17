@@ -184,7 +184,7 @@ tr:hover td{background:#fafbff}
         <p>منصة توزيع المعلمين على لجان الاختبارات والمناوبة والاحتياط</p>
       </div>
     </div>
-    <div style="display:flex;gap:8px;align-items:center"><span class="ver">الإصدار 12</span><div class="sync"><span class="dot" id="syncDot"></span><span id="syncText">جاري التحميل...</span></div></div>
+    <div style="display:flex;gap:8px;align-items:center"><span class="ver">الإصدار 13</span><div class="sync"><span class="dot" id="syncDot"></span><span id="syncText">جاري التحميل...</span></div></div>
   </header>
 
   <div class="wrap">
@@ -194,6 +194,7 @@ tr:hover td{background:#fafbff}
       <div class="stat"><div class="ic" style="background:#fef3c7">📅</div><div><b id="sDays">0</b><span>يوم اختبار</span></div></div>
       <div class="stat"><div class="ic" style="background:#dcfce7">✅</div><div><b id="sDist">0</b><span>يوم تم توزيعه</span></div></div>
     </div>
+    <div class="banner" id="loadErr" hidden style="background:#fee2e2;color:#991b1b;border-color:#fca5a5">⛔ <b>تعذّر تحميل البيانات من Firebase.</b> لن يُحفظ أي تعديل حتى لا تُمسح بياناتك. تحقق من الإنترنت ثم أعد تحميل الصفحة.</div>
     <div class="banner" id="demoBanner" hidden>⚠️ <b>وضع تجريبي:</b> البيانات محفوظة في هذا المتصفح فقط. ارفع ملف <b>config.js</b> بإعدادات Firebase بجانب index.html لتُحفظ على السحابة.</div>
 
     <nav class="tabs">
@@ -413,28 +414,66 @@ function normalize() {
   delete state.generatedAt; delete state.stale;
   syncCommittees();
 }
-let saveTimer;
+/* الحفظ الآمن:
+   - لا يُحفظ أي شيء قبل اكتمال تحميل البيانات (حتى لا تُكتب نسخة فارغة فوق بياناتك)
+   - رقم إصدار (rev) يمنع نافذة أو جهاز قديم من الكتابة فوق تعديلات أحدث
+   - مزامنة مباشرة بين الأجهزة والنوافذ المفتوحة */
+let saveTimer, loaded = false, rev = 0, pending = false, flushing = false, again = false;
 function save() {
   syncCommittees();
-  setSync('saving', 'جاري الحفظ...');
-  clearTimeout(saveTimer);
-  saveTimer = setTimeout(async () => {
-    const data = JSON.stringify(state);
-    try {
-      if (USE_FB) await docRef.set({ data, updatedAt: new Date().toISOString() });
-      else localStorage.setItem(LS_KEY, data);
-      setSync('', USE_FB ? 'محفوظ على السحابة ☁️' : 'محفوظ في المتصفح');
-    } catch (e) { console.error(e); setSync('err', 'تعذّر الحفظ!'); toast('تعذّر الحفظ، تحقق من الاتصال وقواعد Firebase'); }
-  }, 500);
+  if (!loaded) { toast('⚠️ لم تُحمَّل البيانات بعد، لم يتم الحفظ. أعد تحميل الصفحة'); return; }
+  pending = true; setSync('saving', 'جاري الحفظ...');
+  clearTimeout(saveTimer); saveTimer = setTimeout(flush, 400);
 }
+async function flush() {
+  if (flushing) { again = true; return; }
+  flushing = true; pending = false;
+  const data = JSON.stringify(state), newRev = Date.now();
+  try {
+    if (USE_FB) {
+      await firebase.firestore().runTransaction(async tx => {
+        const snap = await tx.get(docRef);
+        const cur = snap.exists ? (snap.data().rev || 0) : 0;
+        if (cur !== rev) { const err = new Error('conflict'); err.snap = snap; throw err; }
+        tx.set(docRef, { data, rev: newRev, updatedAt: new Date().toISOString() });
+      });
+      rev = newRev;
+    } else localStorage.setItem(LS_KEY, data);
+    setSync('', USE_FB ? 'محفوظ على السحابة ☁️' : 'محفوظ في المتصفح');
+  } catch (e) {
+    console.error(e);
+    if (e.snap && e.snap.exists) {
+      applyRemote(e.snap.data());
+      setSync('err', 'تم تحميل أحدث نسخة');
+      toast('⚠️ البيانات عُدّلت من نافذة أو جهاز آخر، فتم تحميل أحدث نسخة. أعد آخر تعديل قمت به');
+    } else { pending = true; setSync('err', 'تعذّر الحفظ!'); toast('تعذّر الحفظ، تحقق من الاتصال ثم أعد المحاولة'); }
+  }
+  flushing = false;
+  if (again) { again = false; flush(); }
+}
+function applyRemote(d) {
+  rev = d.rev || 0; state = JSON.parse(d.data); normalize();
+  const editing = $('#tId').value && teacher($('#tId').value);
+  renderAll(); if (editing) renderTeacherForm(editing);
+}
+window.addEventListener('beforeunload', e => { if (pending || flushing) { e.preventDefault(); e.returnValue = ''; } });
 async function load() {
   try {
     let raw = null;
-    if (USE_FB) { const s = await docRef.get(); if (s.exists) raw = s.data().data; }
+    if (USE_FB) { const s = await docRef.get(); if (s.exists) { raw = s.data().data; rev = s.data().rev || 0; } }
     else raw = localStorage.getItem(LS_KEY);
     if (raw) state = JSON.parse(raw);
+    loaded = true;
     setSync('', USE_FB ? 'متصل بالسحابة ☁️' : 'وضع تجريبي');
-  } catch (e) { console.error(e); setSync('err', 'خطأ في الاتصال'); toast('تعذّر تحميل البيانات من Firebase'); }
+    if (USE_FB) docRef.onSnapshot(snap => { // تحديث مباشر عند التعديل من جهاز آخر
+      if (!snap.exists || snap.metadata.hasPendingWrites) return;
+      const d = snap.data();
+      if ((d.rev || 0) !== rev && !pending && !flushing) { applyRemote(d); toast('🔄 تم تحديث البيانات من جهاز آخر'); }
+    });
+  } catch (e) {
+    console.error(e); setSync('err', 'تعذّر التحميل');
+    $('#loadErr').hidden = false;
+  }
   normalize();
   $('#demoBanner').hidden = USE_FB;
   renderAll();
@@ -693,12 +732,13 @@ function markAbsent(date, tid) {
   const t = teacher(tid); if (!t) return;
   const slot = findSlotOf(date, tid);
   if (!t.offDays.includes(date)) t.offDays.push(date);
+  if ($('#tId').value === tid) renderTeacherForm(t);
   if (slot) setSlotRaw(date, slot, null);
   let msg = `تم إعفاء ${t.name} في هذا اليوم`;
   if (slot) { fillDay(date); const rep = getSlot(date, slot); msg += rep ? ` — البديل: ${tName(rep)}` : ' — لا يوجد بديل متاح'; }
   save(); renderDist(); renderFair(); renderTeachers(); toast(msg);
 }
-function unOff(date, tid) { const t = teacher(tid); if (!t) return; t.offDays = t.offDays.filter(d => d !== date); save(); renderDist(); renderFair(); renderTeachers(); toast(`أُلغي إعفاء ${t.name}، وهو الآن في الاحتياط`); }
+function unOff(date, tid) { const t = teacher(tid); if (!t) return; t.offDays = t.offDays.filter(d => d !== date); if ($('#tId').value === tid) renderTeacherForm(t); save(); renderDist(); renderFair(); renderTeachers(); toast(`أُلغي إعفاء ${t.name}، وهو الآن في الاحتياط`); }
 
 /* ---------- العرض ---------- */
 function renderAll() {
@@ -1054,10 +1094,8 @@ document.addEventListener('click', e => {
     case 'unOff': unOff(date, id); break;
     case 'clearAllDist': {
       if (!distDates().length) return toast('لا يوجد توزيع لمسحه');
-      if (!confirm('سيتم مسح جدول التوزيع لكل الأيام فقط.\nالمعلمون والصفوف وجدول الاختبارات تبقى كما هي.\n\nمتابعة؟')) return;
-      const hasOff = state.teachers.some(t => t.offDays.length);
-      const clearOff = hasOff && confirm('هل تريد أيضاً مسح حالات الغياب والإعفاء المسجلة لأيام محددة؟\n\n«موافق» = نعم امسحها\n«إلغاء» = لا، أبقِها');
-      state.assignments = {}; if (clearOff) state.teachers.forEach(t => t.offDays = []);
+      if (!confirm('سيتم مسح جدول التوزيع لكل الأيام فقط.\nالمعلمون والإعفاءات والصفوف وجدول الاختبارات تبقى كما هي.\n\nمتابعة؟')) return;
+      state.assignments = {}; // الإعفاءات وحالات الغياب تبقى كما هي
       save(); renderDist(); renderFair(); renderTeachers(); renderTeacherForm(); renderExams();
       toast('تم مسح جدول التوزيع ✅ — يمكنك التوزيع من جديد'); break;
     }
