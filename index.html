@@ -125,6 +125,7 @@ tr:hover td{background:#fafbff}
 .fc{border-radius:14px;padding:14px 18px;margin-bottom:16px;box-shadow:var(--shadow)}
 .fc.ok{background:#f0fdf4;border:1.5px solid #86efac;color:#166534}
 .fc.bad{background:#fef2f2;border:1.5px solid #fca5a5;color:#991b1b}
+.addcomm{margin-top:14px;background:#f8f9ff;border:1.5px dashed #c7cbf0;border-radius:12px;padding:12px 14px}
 /* ===== الطباعة / PDF ===== */
 #printArea{display:none}
 @media print{
@@ -184,7 +185,7 @@ tr:hover td{background:#fafbff}
         <p>منصة توزيع المعلمين على لجان الاختبارات والمناوبة والاحتياط</p>
       </div>
     </div>
-    <div style="display:flex;gap:8px;align-items:center"><span class="ver">الإصدار 15</span><div class="sync"><span class="dot" id="syncDot"></span><span id="syncText">جاري التحميل...</span></div></div>
+    <div style="display:flex;gap:8px;align-items:center"><span class="ver">الإصدار 16</span><div class="sync"><span class="dot" id="syncDot"></span><span id="syncText">جاري التحميل...</span></div></div>
   </header>
 
   <div class="wrap">
@@ -242,17 +243,17 @@ tr:hover td{background:#fafbff}
       </div>
       <div class="card">
         <h2>🚪 اللجان</h2>
-        <p class="sub">تُنشأ اللجان <b>تلقائياً</b> من الصفوف: كل صف = لجنة. يمكنك كتابة المكان لكل لجنة (اختياري)</p>
+        <p class="sub">تُنشأ لجان الصفوف <b>تلقائياً</b> (كل صف = لجنة)، ويمكنك إضافة لجان أخرى من الأسفل. كل اللجان تخضع لنفس الشروط</p>
         <div id="commsList" style="margin-top:6px"></div>
-        <h2 style="margin-top:22px">⭐ اللجان الخاصة</h2>
-        <p class="sub">لجنة لطالب مصاب أو ظرف خاص: تعمل <b>كل يوم اختبار</b> ويُوزَّع عليها مراقب واحد يومياً، وتظهر في كشف المراقبة مع بقية اللجان</p>
-        <div class="row">
-          <div><label>اسم اللجنة</label><input type="text" id="spName" placeholder="مثال: اللجنة الخاصة"></div>
-          <div><label>صف الطالب</label><select id="spGrade"></select><div class="hint">لتحديد مادة الاختبار ومدته كل يوم</div></div>
-          <div><label>المكان (اختياري)</label><input type="text" id="spRoom" placeholder="مثال: غرفة الإرشاد"></div>
-          <button class="btn btn-p" style="flex:0 0 auto" data-act="addSpecial">＋ إضافة لجنة خاصة</button>
+        <div class="addcomm">
+          <b>＋ إضافة لجنة أخرى</b> <span class="hint">مثل لجنة لطالب مصاب. تُعامل مثل بقية اللجان تماماً، وتعمل في الأيام التي فيها اختبار لصف الطالب</span>
+          <div class="row" style="margin-top:6px">
+            <div><label>اسم اللجنة</label><input type="text" id="spName" placeholder="مثال: اللجنة الخاصة"></div>
+            <div><label>صف الطالب</label><select id="spGrade"></select></div>
+            <div><label>المكان (اختياري)</label><input type="text" id="spRoom" placeholder="مثال: غرفة الإرشاد"></div>
+            <button class="btn btn-p" style="flex:0 0 auto" data-act="addSpecial">＋ إضافة اللجنة</button>
+          </div>
         </div>
-        <div id="specialList" style="margin-top:12px"></div>
       </div>
       <div class="card danger">
         <h2>🗑️ مسح كل البيانات والبدء من جديد</h2>
@@ -509,9 +510,9 @@ function distDates() { return examDates().filter(isDist); }
 function dayExams(date) { return state.exams.filter(e => e.date === date).sort((a, b) => (a.start || '').localeCompare(b.start || '') || a.grade.localeCompare(b.grade, 'ar', { numeric: true })); }
 function gradeDurations(date) { const m = {}; dayExams(date).forEach(e => m[e.grade] = (m[e.grade] || 0) + (+e.duration || 0)); return m; }
 function gradeSubjects(date, grade) { return dayExams(date).filter(e => e.grade === grade).map(e => e.subject).join(' + '); }
-function activeComms(date) { const durs = gradeDurations(date), any = Object.keys(durs).length > 0; return state.committees.filter(c => c.special ? any : durs[c.grade]); }
+function activeComms(date) { const durs = gradeDurations(date), any = Object.keys(durs).length > 0; return state.committees.filter(c => c.special ? (c.grade ? durs[c.grade] : any) : durs[c.grade]); }
 /* اللجنة الخاصة: تعمل كل يوم اختبار، بمراقب واحد، ومدتها مدة اختبار صف الطالب (أو أطول اختبار في اليوم) */
-const perOf = c => c && c.special ? 1 : Math.max(1, +state.settings.perCommittee || 1);
+const perOf = c => Math.max(1, +state.settings.perCommittee || 1); // نفس العدد لكل اللجان
 function commDur(date, c, durs) { durs = durs || gradeDurations(date); if (!c) return 0; if (!c.special) return durs[c.grade] || 0; return (c.grade && durs[c.grade]) || Math.max(0, ...Object.values(durs)); }
 function commSubj(date, c) { if (!c.special) return gradeSubjects(date, c.grade); return (c.grade && gradeSubjects(date, c.grade)) || [...new Set(dayExams(date).map(e => e.subject))].join(' / '); }
 function examGroups(date) {
@@ -633,7 +634,7 @@ function planDays(dates, random, prefer) {
   });
   const sNode = slots.map(() => n++);
   slots.forEach((s, i) => {
-    edges.push([sNode[i], SNK, 1, -1e9 - (s.special ? 5e8 : 0) - (s.d === prefer ? 2e9 : 0)]); // اللجنة الخاصة لها الأولوية القصوى // ملء اللجان أولاً، واليوم الجاري قبل غيره عند النقص الحتمي
+    edges.push([sNode[i], SNK, 1, -1e9 - (s.d === prefer ? 2e9 : 0)]); // ملء اللجان أولاً، واليوم الجاري قبل غيره عند النقص الحتمي
     T.forEach(t => { const x = xNode[t.id + '|' + s.d]; if (x !== undefined && okFor(t, s)) edges.push([x, sNode[i], 1, random ? Math.floor(Math.random() * 40) : 0]); });
   });
   const vNode = []; // خانات وهمية للاحتياط الجاهز (أولوية أقل من اللجان الحقيقية)
@@ -694,13 +695,10 @@ function fillDay(date) {
   // حل أخير: إن بقيت لجنة فارغة (غياب ولا يوجد معلم ضمن حده) يُكلَّف الأقل عبئاً حتى لو تجاوز حده، فلا تبقى لجنة بلا مراقب
   const busy = new Set(); comms.forEach(c => (a.committees[c.id] || []).forEach(x => x && busy.add(x))); if (a.bus) busy.add(a.bus); if (a.gate) busy.add(a.gate);
   const Lx = loads();
-  plan.slots.filter(s => s.d === date && !getSlot(date, s.key)).sort((x, y) => (y.special ? 1 : 0) - (x.special ? 1 : 0)).forEach(s => {
+  plan.slots.filter(s => s.d === date && !getSlot(date, s.key)).forEach(s => {
     const t = state.teachers.filter(t => !busy.has(t.id) && canTake(date, s.key, t.id, st)).sort((x, y) => (Lx[x.id].days - maxOf(x)) - (Lx[y.id].days - maxOf(y)) || Lx[x.id].min - Lx[y.id].min)[0];
     if (t) { setSlotRaw(date, s.key, t.id); busy.add(t.id); filled++; if (Lx[t.id].days >= maxOf(t)) overLimit.push(`${t.name} (تجاوز حده)`); return; }
-    // لا يوجد أحد متاح: اللجنة أهم من المناوبة، فيُنقل معلم المناوبة إلى اللجنة
-    const dk = ['gate', 'bus'].find(k => a[k] && canTake(date, s.key, a[k], st));
-    if (dk) { const tid = a[dk]; a[dk] = null; setSlotRaw(date, s.key, tid); filled++; overLimit.push(`${tName(tid)} (نُقل من ${dk === 'bus' ? 'مناوبة الحافلات' : 'مناوبة البوابة'})`); }
-    else { setSlotRaw(date, s.key, null); short++; }
+    setSlotRaw(date, s.key, null); short++;
   });
   // المناوبة: الأقل مناوبات ثم الأقل عبئاً في الخطة الكاملة
   const L = loads(), used = new Set();
@@ -802,22 +800,16 @@ function gradeOptions(sel) { return state.grades.map(g => `<option ${g === sel ?
 function renderGrades() {
   $('#gradesList').innerHTML = state.grades.length ? state.grades.map((g, i) => `<span class="chip">${esc(g)} <button data-act="delGrade" data-i="${i}" title="حذف">✕</button></span>`).join('') : '<div class="hint">لا توجد صفوف بعد</div>';
 }
-function renderSpecials() {
-  const sel = $('#spGrade').value;
-  $('#spGrade').innerHTML = '<option value="">غير محدد (أطول اختبار في اليوم)</option>' + gradeOptions(sel);
-  const sp = state.committees.filter(c => c.special);
-  $('#specialList').innerHTML = sp.length ? `<table><thead><tr><th>اللجنة</th><th>صف الطالب</th><th>المكان</th><th></th></tr></thead><tbody>${sp.map(c => `
-    <tr><td><input type="text" value="${esc(c.name)}" data-cedit="name" data-id="${c.id}"></td>
-    <td><select data-cedit="grade" data-id="${c.id}"><option value="">غير محدد</option>${state.grades.map(g => `<option ${g === c.grade ? 'selected' : ''}>${esc(g)}</option>`).join('')}</select></td>
-    <td><input type="text" value="${esc(c.room || '')}" data-cedit="room" data-id="${c.id}" placeholder="—"></td>
-    <td style="width:60px"><button class="btn btn-d btn-sm" data-act="delSpecial" data-id="${c.id}">🗑️</button></td></tr>`).join('')}</tbody></table>` : '<div class="hint">لا توجد لجان خاصة</div>';
-}
 function renderComms() {
-  renderSpecials();
+  const sel = $('#spGrade').value;
+  $('#spGrade').innerHTML = '<option value="">كل الأيام (غير محدد)</option>' + gradeOptions(sel);
   if (!state.committees.length) { $('#commsList').innerHTML = '<div class="empty"><span class="big">🚪</span>أضف الصفوف وستظهر اللجان هنا تلقائياً</div>'; return; }
-  $('#commsList').innerHTML = `<table><thead><tr><th style="width:60px">م</th><th>اللجنة (الصف)</th><th>المكان (اختياري)</th></tr></thead><tbody>${state.committees.filter(c => !c.special).map((c, i) => `
-    <tr><td>${i + 1}</td><td><b>${esc(c.name)}</b></td>
-    <td><input type="text" value="${esc(c.room || '')}" data-cedit="room" data-id="${c.id}" placeholder="مثال: الطابق الأول"></td></tr>`).join('')}</tbody></table>`;
+  $('#commsList').innerHTML = `<table><thead><tr><th style="width:50px">م</th><th>اللجنة</th><th>الصف</th><th>المكان (اختياري)</th><th style="width:50px"></th></tr></thead><tbody>${state.committees.map((c, i) => `
+    <tr><td>${i + 1}</td>
+    <td>${c.special ? `<input type="text" value="${esc(c.name)}" data-cedit="name" data-id="${c.id}">` : `<b>${esc(c.name)}</b>`}</td>
+    <td>${c.special ? `<select data-cedit="grade" data-id="${c.id}"><option value="">كل الأيام</option>${state.grades.map(g => `<option ${g === c.grade ? 'selected' : ''}>${esc(g)}</option>`).join('')}</select>` : esc(c.grade)}</td>
+    <td><input type="text" value="${esc(c.room || '')}" data-cedit="room" data-id="${c.id}" placeholder="مثال: الطابق الأول"></td>
+    <td>${c.special ? `<button class="btn btn-d btn-sm" data-act="delSpecial" data-id="${c.id}">🗑️</button>` : ''}</td></tr>`).join('')}</tbody></table>`;
 }
 function renderTeacherForm(t) {
   const ex = t ? t.excludedGrades : [...document.querySelectorAll('#tGrades input:checked')].map(i => i.value);
@@ -911,7 +903,7 @@ function dayView(date, idx, st, L) {
   const rows = comms.map(c => {
     const cells = [];
     for (let k = 0; k < perOf(c); k++) { const key = `c:${c.id}:${k}`; if (!getSlot(date, key)) empty++; cells.push(slotSelect(date, key, st, L)); }
-    return `<tr><td><b>${c.special ? '⭐ ' : ''}${esc(c.name)}</b></td><td>${esc(commSubj(date, c))} <span class="hint">(${fmtDur(commDur(date, c, durs))})</span></td><td>${esc(c.room || '—')}</td><td>${cells.join(' ')}</td></tr>`;
+    return `<tr><td><b>${esc(c.name)}</b></td><td>${esc(commSubj(date, c))} <span class="hint">(${fmtDur(commDur(date, c, durs))})</span></td><td>${esc(c.room || '—')}</td><td>${cells.join(' ')}</td></tr>`;
   }).join('');
   if (!d.bus) empty++; if (!d.gate) empty++;
   const absentOpts = state.teachers.filter(t => !st[date][t.id]?.blocked).map(t => `<option value="${t.id}">${esc(t.name)}</option>`).join('');
@@ -982,7 +974,7 @@ function pdfDay(date, idx, st) {
   const sec = (title, cls) => `<tr class="p-sec ${cls}"><td colspan="5">${title}</td></tr>`;
   // الصفحة الأولى: المراقبة
   let r1 = mk(), rows1 = '';
-  comms.forEach(c => { for (let k = 0; k < perOf(c); k++) rows1 += r1(tName(getSlot(date, `c:${c.id}:${k}`)), `${c.special ? '⭐ ' : ''}${esc(c.name)}${c.room ? ` <small>(${esc(c.room)})</small>` : ''}`); });
+  comms.forEach(c => { for (let k = 0; k < perOf(c); k++) rows1 += r1(tName(getSlot(date, `c:${c.id}:${k}`)), `${esc(c.name)}${c.room ? ` <small>(${esc(c.room)})</small>` : ''}`); });
   // الصفحة الثانية: المناوبة والاحتياط
   let r2 = mk(), rows2 = sec('🛡️ المناوبة', 's2') + r2(tName(d.bus), 'مناوبة الحافلات') + r2(tName(d.gate), 'مناوبة البوابة الرئيسية');
   if (reserve.length) { rows2 += sec('🧍 الاحتياط', 's3'); reserve.forEach(t => rows2 += r2(t.name, 'احتياط')); }
@@ -1108,9 +1100,9 @@ document.addEventListener('click', e => {
       const name = $('#spName').value.trim() || 'اللجنة الخاصة';
       state.committees.push({ id: uid(), name, grade: $('#spGrade').value, room: $('#spRoom').value.trim(), special: true });
       $('#spName').value = ''; $('#spRoom').value = '';
-      save(); renderAll(); toast('تمت إضافة اللجنة الخاصة ⭐ — أعد توزيع الأيام القادمة لتشملها'); break;
+      save(); renderAll(); toast('تمت إضافة اللجنة — أعد توزيع الأيام القادمة لتشملها'); break;
     }
-    case 'delSpecial': if (!confirm('حذف اللجنة الخاصة؟')) return; state.committees = state.committees.filter(c => c.id !== id); save(); renderAll(); break;
+    case 'delSpecial': if (!confirm('حذف هذه اللجنة؟')) return; state.committees = state.committees.filter(c => c.id !== id); save(); renderAll(); break;
     case 'delGrade': { const g = state.grades[+b.dataset.i]; if (!confirm(`حذف الصف «${g}» ولجنته؟`)) return; state.grades.splice(+b.dataset.i, 1); save(); renderAll(); break; }
     case 'saveTeacher': {
       const name = $('#tName').value.trim(); if (!name) return toast('اكتب اسم المعلم');
