@@ -168,6 +168,7 @@ tr:hover td{background:#fafbff}
 .p-main tr.p-sec td{font-weight:800;font-size:calc(15px*var(--k));padding:calc(6px*var(--k)) 12px;height:auto;border-color:#cbd0e8}
 .p-main tr.p-sec.s1 td{background:#eef0fb!important;color:#1e1b4b}
 .p-main tr.p-sec.s2 td{background:#fef3c7!important;color:#92400e}
+.p-main tr.p-sec.s4 td{background:#ffedd5!important;color:#9a3412}
 .p-main tr.p-sec.s3 td{background:#dcfce7!important;color:#166534}
 .p-main tr{page-break-inside:avoid}
 .p-sign{display:flex;justify-content:space-between;margin-top:calc(22px*var(--k));padding:0 20px;font-size:calc(13px*var(--k));page-break-inside:avoid}
@@ -185,7 +186,7 @@ tr:hover td{background:#fafbff}
         <p>منصة توزيع المعلمين على لجان الاختبارات والمناوبة والاحتياط</p>
       </div>
     </div>
-    <div style="display:flex;gap:8px;align-items:center"><span class="ver">الإصدار 16</span><div class="sync"><span class="dot" id="syncDot"></span><span id="syncText">جاري التحميل...</span></div></div>
+    <div style="display:flex;gap:8px;align-items:center"><span class="ver">الإصدار 17</span><div class="sync"><span class="dot" id="syncDot"></span><span id="syncText">جاري التحميل...</span></div></div>
   </header>
 
   <div class="wrap">
@@ -339,7 +340,7 @@ tr:hover td{background:#fafbff}
         </div>
         <div class="rules">
           <div class="rule">🚫 لا يراقب المعلم يوم اختبار مادته ولا يُكلّف بمناوبة أو احتياط</div>
-          <div class="rule">✍️ لا يراقب في اليوم التالي لاختبار مادته (للتصحيح) ولا يُكلّف بشيء</div>
+          <div class="rule">✍️ في اليوم التالي لاختبار مادته (التصحيح) لا يُكلَّف تلقائياً، ويظهر في ذيل قائمة الاحتياط ليُستعان به عند الحاجة فقط</div>
           <div class="rule">🎁 من كان اختبار مادته في اليوم الأخير يُعفى من المراقبة في اليوم الأول</div>
           <div class="rule">🧍 يُحجز في اليوم الأخير عدد من الاحتياط الجاهزين (لديهم رصيد أيام) لتعويض الغياب</div>
           <div class="rule">🔮 عند توزيع أي يوم تُخطَّط كل الأيام القادمة معاً، فلا يحدث نقص في الأيام الأخيرة وتتوازن ساعات المراقبة</div>
@@ -533,7 +534,7 @@ function computeStatus() {
     dates.forEach((d, i) => {
       let s = { blocked: false };
       if (subjDates.includes(d)) s = { blocked: true, reason: 'يوم اختبار مادته' };
-      else if (i > 0 && subjDates.includes(dates[i - 1])) s = { blocked: true, reason: 'تصحيح' };
+      else if (i > 0 && subjDates.includes(dates[i - 1])) s = { blocked: false, correction: true, reason: 'تصحيح' }; // احتياط في ذيل القائمة، يُستعان به عند الحاجة فقط
       else if (t.offDays.includes(d)) s = { blocked: true, reason: 'إعفاء / غياب', off: true };
       else if (i === 0 && dates.length > 1 && subjDates.includes(dates[dates.length - 1])) s = { blocked: false, noProctor: true, reason: 'معفى من المراقبة: مادته في اليوم الأخير' };
       st[d][t.id] = s;
@@ -613,12 +614,12 @@ function planDays(dates, random, prefer) {
     } });
     if (a) { if (a.bus) used[d].add(a.bus); if (a.gate) used[d].add(a.gate); }
   });
-  const okFor = (t, s) => { const x = st[s.d][t.id]; return x && !x.blocked && !x.noProctor && !used[s.d].has(t.id) && !t.excludedGrades.includes(s.grade); };
+  const okFor = (t, s) => { const x = st[s.d][t.id]; return x && !x.blocked && !x.correction && !x.noProctor && !used[s.d].has(t.id) && !t.excludedGrades.includes(s.grade); };
   // --- احتياط جاهز في اليوم الأخير: معلمون متاحون ولديهم رصيد أيام ليحلّوا محل الغائبين ---
   const allDates = examDates(), last = allDates[allDates.length - 1];
   const K = dates.includes(last) ? Math.max(0, +state.settings.lastReserve || 0) : 0;
   const lastGrades = last ? activeComms(last).map(c => c.grade) : [];
-  const canReady = t => { const x = st[last]?.[t.id]; return x && !x.blocked && !x.noProctor && !used[last].has(t.id) && lastGrades.some(g => !t.excludedGrades.includes(g)); };
+  const canReady = t => { const x = st[last]?.[t.id]; return x && !x.blocked && !x.correction && !x.noProctor && !used[last].has(t.id) && lastGrades.some(g => !t.excludedGrades.includes(g)); };
   // --- بناء شبكة التدفق ---
   let n = 2; const S = 0, SNK = 1, edges = [], tNode = {}, xNode = {};
   const avgDur = slots.length ? slots.reduce((a, s) => a + s.dur, 0) / slots.length : 60;
@@ -696,8 +697,14 @@ function fillDay(date) {
   const busy = new Set(); comms.forEach(c => (a.committees[c.id] || []).forEach(x => x && busy.add(x))); if (a.bus) busy.add(a.bus); if (a.gate) busy.add(a.gate);
   const Lx = loads();
   plan.slots.filter(s => s.d === date && !getSlot(date, s.key)).forEach(s => {
-    const t = state.teachers.filter(t => !busy.has(t.id) && canTake(date, s.key, t.id, st)).sort((x, y) => (Lx[x.id].days - maxOf(x)) - (Lx[y.id].days - maxOf(y)) || Lx[x.id].min - Lx[y.id].min)[0];
-    if (t) { setSlotRaw(date, s.key, t.id); busy.add(t.id); filled++; if (Lx[t.id].days >= maxOf(t)) overLimit.push(`${t.name} (تجاوز حده)`); return; }
+    // الترتيب: معلم ضمن حده ← معلم تصحيح ضمن حده ← معلم تجاوز حده ← معلم تصحيح تجاوز حده
+    const tier = t => (Lx[t.id].days >= maxOf(t) ? 2 : 0) + (st[date][t.id].correction ? 1 : 0);
+    const t = state.teachers.filter(t => !busy.has(t.id) && canTake(date, s.key, t.id, st)).sort((x, y) => tier(x) - tier(y) || Lx[x.id].min - Lx[y.id].min)[0];
+    if (t) {
+      setSlotRaw(date, s.key, t.id); busy.add(t.id); filled++;
+      const notes = []; if (st[date][t.id].correction) notes.push('من معلمي التصحيح'); if (Lx[t.id].days >= maxOf(t)) notes.push('تجاوز حده');
+      if (notes.length) overLimit.push(`${t.name} (${notes.join('، ')})`); Lx[t.id].days++; return;
+    }
     setSlotRaw(date, s.key, null); short++;
   });
   // المناوبة: الأقل مناوبات ثم الأقل عبئاً في الخطة الكاملة
@@ -705,7 +712,7 @@ function fillDay(date) {
   comms.forEach(c => (a.committees[c.id] || []).forEach(x => x && used.add(x))); if (a.bus) used.add(a.bus); if (a.gate) used.add(a.gate);
   for (const key of ['bus', 'gate']) {
     if (a[key]) continue;
-    const t = shuffle(state.teachers.filter(t => !st[date][t.id].blocked && !t.noDuty && !used.has(t.id))).sort((x, y) => (plan.ready.includes(x.id) - plan.ready.includes(y.id)) || L[x.id].duty - L[y.id].duty || (plan.tm[x.id] || 0) - (plan.tm[y.id] || 0))[0];
+    const t = shuffle(state.teachers.filter(t => !st[date][t.id].blocked && !st[date][t.id].correction && !t.noDuty && !used.has(t.id))).sort((x, y) => (plan.ready.includes(x.id) - plan.ready.includes(y.id)) || L[x.id].duty - L[y.id].duty || (plan.tm[x.id] || 0) - (plan.tm[y.id] || 0))[0];
     if (t) { a[key] = t.id; used.add(t.id); L[t.id].duty++; filled++; } else short++;
   }
   return { filled, short };
@@ -718,11 +725,11 @@ function forecast() {
   if (key === _fcKey) return _fc;
   const dates = examDates().filter(d => !isDist(d));
   const plan = planDays(dates, false);
-  const byDay = {}; dates.forEach(d => byDay[d] = { need: 0, short: 0 });
+  const stc = computeStatus(), byDay = {}; dates.forEach(d => byDay[d] = { need: 0, short: 0, corr: state.teachers.filter(t => stc[d][t.id].correction && !t.offDays.includes(d)).length });
   plan.slots.forEach((s, i) => { byDay[s.d].need++; if (!plan.assign[i]) byDay[s.d].short++; });
   // من يمكنه حل النقص لو رُفع حده؟
   const st = computeStatus(), helpers = new Set();
-  plan.slots.forEach((s, i) => { if (plan.assign[i]) return; state.teachers.forEach(t => { const x = st[s.d][t.id]; if (x && !x.blocked && !x.noProctor && !t.excludedGrades.includes(s.grade) && plan.td[t.id] >= maxOf(t)) helpers.add(t.id); }); });
+  plan.slots.forEach((s, i) => { if (plan.assign[i]) return; state.teachers.forEach(t => { const x = st[s.d][t.id]; if (x && !x.blocked && !x.correction && !x.noProctor && !t.excludedGrades.includes(s.grade) && plan.td[t.id] >= maxOf(t)) helpers.add(t.id); }); });
   const active = state.teachers.filter(t => maxOf(t) > 0 && plan.td[t.id] > 0 || plan.tm[t.id] > 0);
   const mins = active.map(t => plan.tm[t.id]);
   _fcKey = key; _fc = { ready: plan.ready.length, K: plan.K, last: plan.last, dates, byDay, short: Object.values(byDay).reduce((a, b) => a + b.short, 0), helpers: [...helpers], minH: mins.length ? Math.min(...mins) : 0, maxH: mins.length ? Math.max(...mins) : 0 };
@@ -730,7 +737,7 @@ function forecast() {
 }
 function forecastCard() {
   const fc = forecast(); if (!fc.dates.length) return '';
-  const days = fc.dates.map(d => `<span class="chip ${fc.byDay[d].short ? 'r' : 'g'}">${shortDate(d)}: ${fc.byDay[d].short ? `نقص ${fc.byDay[d].short}` : 'مكتمل ✓'}</span>`).join('');
+  const days = fc.dates.map(d => { const b = fc.byDay[d]; return `<span class="chip ${b.short ? (b.corr >= b.short ? 'a' : 'r') : 'g'}">${shortDate(d)}: ${b.short ? `نقص ${b.short}${b.corr ? ` — يُسدّ من التصحيح (${b.corr} متاح)` : ''}` : 'مكتمل ✓'}</span>`; }).join('');
   const head = fc.short
     ? `<div class="fc bad"><b>🔮 التوقع: سيحدث نقص ${fc.short} مراقب في الأيام القادمة حتى مع أفضل توزيع ممكن.</b>
        <div class="hint">السبب: الحد الأقصى لأيام المعلمين المتاحين لا يكفي. ${fc.helpers.length ? `ارفع حد بعض هؤلاء من تبويب المعلمين: <b>${fc.helpers.slice(0, 12).map(id => esc(tName(id))).join('، ')}</b>` : 'أضف معلمين أو خفّف القيود.'}</div>`
@@ -872,7 +879,7 @@ function slotSelect(date, key, st, L) {
     else {
       const where = findSlotOf(date, t.id);
       if (where && t.id !== cur) note = where === 'bus' ? ' (الحافلات)' : where === 'gate' ? ' (البوابة)' : ' (' + (committee(where.split(':')[1])?.name || '') + ')';
-      else if (!where) note = ' (احتياط)';
+      else if (!where) note = s.correction ? ' (احتياط ✍️ تصحيح)' : ' (احتياط)';
       note += ` • ${fmtDur(L[t.id].min) || '0'}`;
       if (isComm && t.id !== cur && L[t.id].days >= maxOf(t)) note += ' ⚠️ وصل حده';
     }
@@ -898,7 +905,7 @@ function dayView(date, idx, st, L) {
   if (d.bus) assigned.add(d.bus); if (d.gate) assigned.add(d.gate);
   const blocked = state.teachers.filter(t => st[date][t.id]?.blocked);
   const exemptP = state.teachers.filter(t => st[date][t.id]?.noProctor);
-  const reserve = state.teachers.filter(t => !st[date][t.id]?.blocked && !assigned.has(t.id));
+  const reserve = state.teachers.filter(t => !st[date][t.id]?.blocked && !assigned.has(t.id)).sort((x, y) => (st[date][x.id].correction ? 1 : 0) - (st[date][y.id].correction ? 1 : 0));
   let empty = 0;
   const rows = comms.map(c => {
     const cells = [];
@@ -916,9 +923,9 @@ function dayView(date, idx, st, L) {
         <div class="duty bus"><b>🚌 مناوبة الحافلات</b>${slotSelect(date, 'bus', st, L)}</div>
         <div class="duty gate"><b>🚪 مناوبة البوابة الرئيسية</b>${slotSelect(date, 'gate', st, L)}</div>
       </div>
-      ${(() => { const rdy = t => !st[date][t.id].noProctor && L[t.id].days < maxOf(t) && comms.some(c => !t.excludedGrades.includes(c.grade)); const nR = reserve.filter(rdy).length;
+      ${(() => { const rdy = t => !st[date][t.id].noProctor && !st[date][t.id].correction && L[t.id].days < maxOf(t) && comms.some(c => !t.excludedGrades.includes(c.grade)); const nR = reserve.filter(rdy).length;
         return `<div class="sec-t">🧍 المعلمون الاحتياط (${reserve.length}) <span class="chip ${nR ? 'g' : 'r'}">✋ جاهز للتبديل: ${nR}</span> <span class="hint">(لديه رصيد أيام ويمكنه المراقبة)</span></div>
-      <div>${reserve.map(t => `<span class="chip ${rdy(t) ? 'g' : ''}" title="${rdy(t) ? 'جاهز للتبديل' : 'استنفد رصيد أيامه'}">${rdy(t) ? '✋ ' : ''}${esc(t.name)}${st[date][t.id].noProctor ? ' 🎁' : ''}</span>`).join('') || '<span class="hint">لا يوجد</span>'}</div>`; })()}
+      <div>${reserve.map(t => st[date][t.id].correction ? `<span class="chip a" title="عنده تصحيح — يُستعان به عند الحاجة فقط">✍️ ${esc(t.name)} — تصحيح</span>` : `<span class="chip ${rdy(t) ? 'g' : ''}" title="${rdy(t) ? 'جاهز للتبديل' : 'استنفد رصيد أيامه'}">${rdy(t) ? '✋ ' : ''}${esc(t.name)}${st[date][t.id].noProctor ? ' 🎁' : ''}</span>`).join('') || '<span class="hint">لا يوجد</span>'}</div>`; })()}
       ${blocked.length ? `<div class="sec-t">⛔ غير مكلّفين اليوم (${blocked.length})</div><div>${blocked.map(t => { const s = st[date][t.id]; return `<span class="chip ${s.off ? 'a' : 'r'}">${esc(t.name)} — ${esc(s.reason)}${s.off ? ` <button data-act="unOff" data-date="${date}" data-id="${t.id}" title="إلغاء الإعفاء">✕</button>` : ''}</span>`; }).join('')}</div>` : ''}
       ${exemptP.length ? `<div class="hint" style="margin-top:6px">🎁 معفى من المراقبة اليوم (مادته في اليوم الأخير): ${exemptP.map(t => esc(t.name)).join('، ')}</div>` : ''}
       ${empty ? `<div class="warn">⚠️ يوجد ${empty} خانة فارغة <button class="btn btn-p btn-sm" data-act="fillDay" data-date="${date}">🪄 تعبئة الخانات الفارغة</button></div>` : ''}
@@ -977,7 +984,9 @@ function pdfDay(date, idx, st) {
   comms.forEach(c => { for (let k = 0; k < perOf(c); k++) rows1 += r1(tName(getSlot(date, `c:${c.id}:${k}`)), `${esc(c.name)}${c.room ? ` <small>(${esc(c.room)})</small>` : ''}`); });
   // الصفحة الثانية: المناوبة والاحتياط
   let r2 = mk(), rows2 = sec('🛡️ المناوبة', 's2') + r2(tName(d.bus), 'مناوبة الحافلات') + r2(tName(d.gate), 'مناوبة البوابة الرئيسية');
-  if (reserve.length) { rows2 += sec('🧍 الاحتياط', 's3'); reserve.forEach(t => rows2 += r2(t.name, 'احتياط')); }
+  const resA = reserve.filter(t => !st[date][t.id].correction), resC = reserve.filter(t => st[date][t.id].correction);
+  if (resA.length) { rows2 += sec('🧍 الاحتياط', 's3'); resA.forEach(t => rows2 += r2(t.name, 'احتياط')); }
+  if (resC.length) { rows2 += sec('✍️ احتياط عند الحاجة (لديهم تصحيح)', 's4'); resC.forEach(t => rows2 += r2(t.name, 'احتياط — تصحيح')); }
   return `<div class="page">${pdfHead(date, idx)}${exams}
     <div class="p-title s1">👁️ كشف المراقبة على اللجان</div>
     <table class="p-table p-main">${thead.replace('%COL%', 'اللجنة')}<tbody>${rows1}</tbody></table>
