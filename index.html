@@ -201,7 +201,7 @@ td.fcol,th.fcol{background:#f5f6ff}
         <p>منصة توزيع المعلمين على لجان الاختبارات والمناوبة والاحتياط</p>
       </div>
     </div>
-    <div style="display:flex;gap:8px;align-items:center"><span class="ver">الإصدار 20</span><div class="sync"><span class="dot" id="syncDot"></span><span id="syncText">جاري التحميل...</span></div></div>
+    <div style="display:flex;gap:8px;align-items:center"><span class="ver">الإصدار 21</span><div class="sync"><span class="dot" id="syncDot"></span><span id="syncText">جاري التحميل...</span></div></div>
   </header>
 
   <div class="wrap">
@@ -761,7 +761,7 @@ function fillDay(date) {
     const t = state.teachers.filter(t => !busy.has(t.id) && canTake(date, s.key, t.id, st)).sort((x, y) => tier(x) - tier(y) || Lx[x.id].min - Lx[y.id].min)[0];
     if (t) {
       setSlotRaw(date, s.key, t.id); busy.add(t.id); filled++;
-      const notes = []; if (st[date][t.id].correction) notes.push('من معلمي التصحيح'); if (Lx[t.id].days >= maxOf(t)) notes.push('تجاوز حده');
+      const notes = []; if (Lx[t.id].days >= maxOf(t)) notes.push('تجاوز حده');
       if (notes.length) overLimit.push(`${t.name} (${notes.join('، ')})`); Lx[t.id].days++; return;
     }
     setSlotRaw(date, s.key, null); short++;
@@ -944,7 +944,7 @@ function slotSelect(date, key, st, L) {
     else {
       const where = findSlotOf(date, t.id);
       if (where && t.id !== cur) note = where === 'bus' ? ' (الحافلات)' : where === 'gate' ? ' (البوابة)' : ' (' + (committee(where.split(':')[1])?.name || '') + ')';
-      else if (!where) note = s.correction ? ' (احتياط ✍️ تصحيح)' : ' (احتياط)';
+      else if (!where) note = ' (احتياط)';
       note += ` • ${fmtDur(L[t.id].min) || '0'}`;
       if (t.id !== cur && L[t.id].days >= maxOf(t)) note += ' ⚠️ وصل حده';
     }
@@ -994,7 +994,7 @@ function dayView(date, idx, st, L) {
       </div>
       ${(() => { const rdy = t => !st[date][t.id].noProctor && !st[date][t.id].correction && L[t.id].days < maxOf(t) && comms.some(c => !t.excludedGrades.includes(c.grade)); const nR = reserve.filter(rdy).length;
         return `<div class="sec-t">🧍 المعلمون الاحتياط (${reserve.length}) <span class="chip ${nR ? 'g' : 'r'}">✋ جاهز للتبديل: ${nR}</span> <span class="hint">(لديه رصيد أيام ويمكنه المراقبة)</span></div>
-      <div>${reserve.map(t => st[date][t.id].correction ? `<span class="chip a" title="عنده تصحيح — يُستعان به عند الحاجة فقط">✍️ ${esc(t.name)} — تصحيح</span>` : `<span class="chip ${rdy(t) ? 'g' : ''}" title="${rdy(t) ? 'جاهز للتبديل' : 'استنفد رصيد أيامه'}">${rdy(t) ? '✋ ' : ''}${esc(t.name)}${st[date][t.id].noProctor ? ' 🎁' : ''}</span>`).join('') || '<span class="hint">لا يوجد</span>'}</div>`; })()}
+      <div>${reserve.map(t => st[date][t.id].correction ? `<span class="chip">${esc(t.name)}</span>` : `<span class="chip ${rdy(t) ? 'g' : ''}" title="${rdy(t) ? 'جاهز للتبديل' : 'استنفد رصيد أيامه'}">${rdy(t) ? '✋ ' : ''}${esc(t.name)}${st[date][t.id].noProctor ? ' 🎁' : ''}</span>`).join('') || '<span class="hint">لا يوجد</span>'}</div>`; })()}
       ${blocked.length ? `<div class="sec-t">⛔ غير مكلّفين اليوم (${blocked.length})</div><div>${blocked.map(t => { const s = st[date][t.id]; return `<span class="chip ${s.off ? 'a' : 'r'}">${esc(t.name)} — ${esc(s.reason)}${s.off && !lk ? ` <button data-act="unOff" data-date="${date}" data-id="${t.id}" title="إلغاء الإعفاء">✕</button>` : ''}</span>`; }).join('')}</div>` : ''}
       ${exemptP.length ? `<div class="hint" style="margin-top:6px">🎁 معفى من المراقبة اليوم (مادته في اليوم الأخير): ${exemptP.map(t => esc(t.name)).join('، ')}</div>` : ''}
       ${empty && !lk ? `<div class="warn">⚠️ يوجد ${empty} خانة فارغة <button class="btn btn-p btn-sm" data-act="fillDay" data-date="${date}">🪄 تعبئة الخانات الفارغة</button></div>` : ''}
@@ -1081,8 +1081,7 @@ function pdfDay(date, idx, st) {
   // الصفحة الثانية: المناوبة والاحتياط
   let r2 = mk(), rows2 = sec('🛡️ المناوبة', 's2') + r2(tName(d.bus), 'مناوبة الحافلات') + r2(tName(d.gate), 'مناوبة البوابة الرئيسية');
   const resA = reserve.filter(t => !st[date][t.id].correction), resC = reserve.filter(t => st[date][t.id].correction);
-  if (resA.length) { rows2 += sec('🧍 الاحتياط', 's3'); resA.forEach(t => rows2 += r2(t.name, 'احتياط')); }
-  if (resC.length) { rows2 += sec('✍️ احتياط عند الحاجة (لديهم تصحيح)', 's4'); resC.forEach(t => rows2 += r2(t.name, 'احتياط — تصحيح')); }
+  if (reserve.length) { rows2 += sec('🧍 الاحتياط', 's3'); resA.concat(resC).forEach(t => rows2 += r2(t.name, 'احتياط')); } // من لديهم تصحيح في آخر القائمة بدون أي إشارة
   return `<div class="page">${pdfHead(date, idx)}${exams}
     <div class="p-title s1">👁️ كشف المراقبة على اللجان</div>
     <table class="p-table p-main">${thead.replace('%COL%', 'اللجنة')}<tbody>${rows1}</tbody></table>
