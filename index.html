@@ -116,6 +116,20 @@ tr:hover td{background:#fafbff}
 .absent-bar select{width:auto;min-width:200px;padding:6px 10px}
 .warn .btn{margin-inline-start:8px}
 
+.day.locked{border:2px solid #86efac}
+.day.locked .day-h{background:linear-gradient(135deg,#dcfce7,#f0fdf4)}
+.day-num.lock{background:var(--green,#16a34a)}
+.lockbar{background:#f0fdf4;border:1.5px solid #86efac;color:#166534;border-radius:12px;padding:8px 12px;margin-bottom:12px;font-size:14px}
+.slot select:disabled{opacity:1;color:#111827;background:#f9fafb;cursor:not-allowed}
+.xbtn{border:1.5px solid #fecaca;background:#fff;color:#b91c1c;border-radius:8px;padding:3px 8px;font-size:12px;cursor:pointer;font-family:inherit}
+.xbtn:hover{background:var(--red-l)}
+tr.c2 td{background:#faf5ff}
+.offd{display:flex;flex-wrap:wrap;gap:4px}
+.offd label{display:inline-flex;align-items:center;gap:4px;font-size:12px;background:#f8f9ff;border:1.5px solid var(--line);border-radius:8px;padding:3px 7px;margin:0;cursor:pointer;font-weight:500}
+.offd label.on{background:var(--red-l);border-color:#fca5a5;color:#991b1b}
+.offd input{width:auto;margin:0}
+.persel{width:auto;padding:5px 8px;font-size:13px}
+.persel.two{background:#f3e8ff;border-color:#c084fc;font-weight:700}
 .ver{background:#fff;color:var(--indigo);font-weight:800;font-size:13px;padding:7px 12px;border-radius:999px}
 .card.danger{border:2px solid #fecaca;background:linear-gradient(180deg,#fff,#fff5f5)}
 .card.danger h2{color:var(--red)}
@@ -187,7 +201,7 @@ td.fcol,th.fcol{background:#f5f6ff}
         <p>منصة توزيع المعلمين على لجان الاختبارات والمناوبة والاحتياط</p>
       </div>
     </div>
-    <div style="display:flex;gap:8px;align-items:center"><span class="ver">الإصدار 19</span><div class="sync"><span class="dot" id="syncDot"></span><span id="syncText">جاري التحميل...</span></div></div>
+    <div style="display:flex;gap:8px;align-items:center"><span class="ver">الإصدار 20</span><div class="sync"><span class="dot" id="syncDot"></span><span id="syncText">جاري التحميل...</span></div></div>
   </header>
 
   <div class="wrap">
@@ -222,7 +236,7 @@ td.fcol,th.fcol{background:#f5f6ff}
           </div>
           <div class="row">
             <div><label>الحد الافتراضي لأيام المراقبة</label><input type="number" min="1" data-set="maxDays"><div class="hint">يمكنك تخصيص حد مختلف لكل معلم</div></div>
-            <div><label>عدد المراقبين في كل لجنة</label><input type="number" min="1" max="4" data-set="perCommittee"></div>
+            <div><label>عدد المراقبين الافتراضي في كل لجنة</label><input type="number" min="1" max="4" data-set="perCommittee"><div class="hint">يمكنك جعل لجان معيّنة بمراقبَين من جدول اللجان</div></div>
           </div>
           <label>🧍 عدد معلمي الاحتياط الجاهزين في اليوم الأخير</label><input type="number" min="0" data-set="lastReserve">
           <div class="hint">معلمون متاحون في اليوم الأخير ويُترك لهم رصيد يوم مراقبة واحد على الأقل، ليحلّوا محل الغائبين. التخطيط يحجزهم من أول يوم</div>
@@ -245,7 +259,7 @@ td.fcol,th.fcol{background:#f5f6ff}
       </div>
       <div class="card">
         <h2>🚪 اللجان</h2>
-        <p class="sub">تُنشأ لجان الصفوف <b>تلقائياً</b> (كل صف = لجنة)، ويمكنك إضافة لجان أخرى من الأسفل. كل اللجان تخضع لنفس الشروط</p>
+        <p class="sub">تُنشأ لجان الصفوف <b>تلقائياً</b> (كل صف = لجنة)، ويمكنك إضافة لجان أخرى من الأسفل. كل اللجان تخضع لنفس الشروط.<br>👥 <b>عدد المراقبين:</b> اختر «2» للجنة التي تحتاج مراقبَين. 🚫 <b>أيام الاستبعاد:</b> علّم الأيام التي لا تعمل فيها اللجنة (مثل صف أُلغي اختباره)، فلا يُوزَّع عليها ولا تظهر في الكشف</p>
         <div id="commsList" style="margin-top:6px"></div>
         <div class="addcomm">
           <b>＋ إضافة لجنة أخرى</b> <span class="hint">مثل لجنة لطالب مصاب. تُعامل مثل بقية اللجان تماماً، وتعمل في الأيام التي فيها اختبار لصف الطالب</span>
@@ -336,6 +350,7 @@ td.fcol,th.fcol{background:#f5f6ff}
           <div class="row" style="flex:0 0 auto;flex-wrap:nowrap">
             <button class="btn btn-p btn-lg" data-act="distNext">⚡ توزيع اليوم التالي</button>
             <button class="btn btn-t btn-lg" data-act="printAll">🖨️ تصدير PDF</button>
+            <button class="btn btn-g btn-lg" data-act="lockDone">🔒 قفل كل الأيام الموزعة</button>
             <button class="btn btn-d btn-lg" data-act="clearAllDist">🧹 مسح جدول التوزيع</button>
           </div>
         </div>
@@ -346,6 +361,7 @@ td.fcol,th.fcol{background:#f5f6ff}
           <div class="rule">🧍 يُحجز في اليوم الأخير عدد من الاحتياط الجاهزين (لديهم رصيد أيام) لتعويض الغياب</div>
           <div class="rule">🔮 عند توزيع أي يوم تُخطَّط كل الأيام القادمة معاً، فلا يحدث نقص في الأيام الأخيرة وتتوازن ساعات المراقبة</div>
           <div class="rule">🚌 يومياً: معلم لمناوبة الحافلات، ومعلم للبوابة (من غير المعفيين)، والبقية احتياط. <b>المناوبة تُحسب يوم مراقبة</b> من النصاب والساعات</div>
+          <div class="rule">🔒 بعد انتهاء اختبار اليوم اضغط «قفل اليوم»، فلا يمكن تعديله أو مسحه أو إعادة توزيعه حتى تلغي القفل</div>
           <div class="rule">🔁 للتبديل: اختر اسماً من القائمة، وإن كان له دور آخر في اليوم نفسه يتبادلان</div>
         </div>
       </div>
@@ -427,6 +443,7 @@ function normalize() {
   state = Object.assign(defaultState(), state);
   state.teachers.forEach(t => { t.subjects = t.subjects || []; t.excludedGrades = t.excludedGrades || []; t.offDays = t.offDays || []; t.noDuty = !!t.noDuty; if (t.maxDays === undefined) t.maxDays = null; });
   if (state.settings.lastReserve === undefined) state.settings.lastReserve = 5;
+  state.committees.forEach(c => { c.offDates = c.offDates || []; });
   delete state.generatedAt; delete state.stale;
   syncCommittees();
 }
@@ -500,7 +517,7 @@ function syncCommittees() { // اللجان = الصفوف
   const keep = [];
   state.grades.forEach(g => {
     const c = state.committees.find(x => !x.special && x.grade === g && !keep.includes(x));
-    if (c) { c.name = g; keep.push(c); } else keep.push({ id: uid(), name: g, grade: g, room: '' });
+    if (c) { c.name = g; keep.push(c); } else keep.push({ id: uid(), name: g, grade: g, room: '', offDates: [] });
   });
   state.committees = keep.concat(state.committees.filter(c => c.special)); // اللجان الخاصة تبقى دائماً
   const dates = new Set(state.exams.map(e => e.date));
@@ -509,13 +526,42 @@ function syncCommittees() { // اللجان = الصفوف
 function examDates() { return [...new Set(state.exams.map(e => e.date))].sort(); }
 const isDist = d => !!state.assignments[d];
 function distDates() { return examDates().filter(isDist); }
-function dayExams(date) { return state.exams.filter(e => e.date === date).sort((a, b) => (a.start || '').localeCompare(b.start || '') || a.grade.localeCompare(b.grade, 'ar', { numeric: true })); }
+/* صف مستبعد في يوم = لجنته مستبعدة (مثلاً أُلغي اختباره) */
+function gradeOff(date, g) { const a = state.assignments[date]; if (a && a.locked && a.snap) return !!(a.snap.offGrades || []).includes(g); const c = state.committees.find(x => !x.special && x.grade === g); return !!(c && (c.offDates || []).includes(date)); }
+function dayExams(date, all) { return state.exams.filter(e => e.date === date && (all || !gradeOff(date, e.grade))).sort((a, b) => (a.start || '').localeCompare(b.start || '') || a.grade.localeCompare(b.grade, 'ar', { numeric: true })); }
 function gradeDurations(date) { const m = {}; dayExams(date).forEach(e => m[e.grade] = (m[e.grade] || 0) + (+e.duration || 0)); return m; }
 function gradeSubjects(date, grade) { return dayExams(date).filter(e => e.grade === grade).map(e => e.subject).join(' + '); }
-function dayDur(date) { const v = Object.values(gradeDurations(date)); return v.length ? Math.max(...v) : 0; } // مدة المناوبة = أطول اختبار في اليوم
-function activeComms(date) { const durs = gradeDurations(date), any = Object.keys(durs).length > 0; return state.committees.filter(c => c.special ? (c.grade ? durs[c.grade] : any) : durs[c.grade]); }
+function dayDur(date) { const durs = gradeDurations(date), v = activeComms(date).map(c => commDur(date, c, durs)); return v.length ? Math.max(...v) : 0; } // مدة المناوبة = أطول اختبار في اليوم
+function activeComms(date) {
+  const a = state.assignments[date];
+  if (a && a.locked && a.snap) return a.snap.comms.map(committee).filter(Boolean); // اليوم المقفل يبقى كما كان عند قفله
+  const durs = gradeDurations(date), any = Object.keys(durs).length > 0;
+  return state.committees.filter(c => !(c.offDates || []).includes(date) && (c.special ? (c.grade ? durs[c.grade] : any) : durs[c.grade]));
+}
+/* لجان مستبعدة في هذا اليوم (كان سيكون لها اختبار) */
+function offComms(date) {
+  if (isLocked(date)) return [];
+  const any = state.exams.some(e => e.date === date);
+  return state.committees.filter(c => (c.offDates || []).includes(date) && (c.special ? (!c.grade || state.exams.some(e => e.date === date && e.grade === c.grade)) && any : state.exams.some(e => e.date === date && e.grade === c.grade)));
+}
+const isLocked = d => !!state.assignments[d]?.locked;
 /* اللجنة الخاصة: تعمل كل يوم اختبار، بمراقب واحد، ومدتها مدة اختبار صف الطالب (أو أطول اختبار في اليوم) */
-const perOf = c => Math.max(1, +state.settings.perCommittee || 1); // نفس العدد لكل اللجان
+const defPer = () => Math.max(1, +state.settings.perCommittee || 1);
+const perOf = c => c && c.per ? Math.max(1, +c.per) : defPer(); // عدد المراقبين لكل لجنة (افتراضي أو مخصص)
+function perIn(date, c) { const s = state.assignments[date]?.snap; if (isLocked(date) && s && s.per && s.per[c.id] != null) return s.per[c.id]; return perOf(c); }
+function slotsOf(date, c) { return ((state.assignments[date]?.committees || {})[c.id] || []).slice(0, perIn(date, c)); }
+function lockDay(date) {
+  const a = state.assignments[date]; if (!a) return;
+  const comms = activeComms(date);
+  a.snap = { comms: comms.map(c => c.id), per: Object.fromEntries(comms.map(c => [c.id, perIn(date, c)])), offGrades: state.grades.filter(g => gradeOff(date, g)) };
+  a.locked = true; a.lockedAt = new Date().toISOString();
+}
+function unlockDay(date) { const a = state.assignments[date]; if (!a) return; delete a.locked; delete a.snap; delete a.lockedAt; }
+function lockedMsg(date) { toast(`🔒 يوم ${dayName(date)} مقفل — ألغِ القفل أولاً إذا أردت تعديله`); }
+/* هل المعلم/اللجنة موجودة في يوم مقفل؟ (لمنع حذفها) */
+const lockedDates = () => distDates().filter(isLocked);
+function teacherInLocked(tid) { return lockedDates().find(d => !!findSlotOf(d, tid)); }
+function commInLocked(cid) { return lockedDates().find(d => (state.assignments[d].snap?.comms || []).includes(cid)); }
 function commDur(date, c, durs) { durs = durs || gradeDurations(date); if (!c) return 0; if (!c.special) return durs[c.grade] || 0; return (c.grade && durs[c.grade]) || Math.max(0, ...Object.values(durs)); }
 function commSubj(date, c) { if (!c.special) return gradeSubjects(date, c.grade); return (c.grade && gradeSubjects(date, c.grade)) || [...new Set(dayExams(date).map(e => e.subject))].join(' / '); }
 function examGroups(date) {
@@ -552,7 +598,7 @@ function findSlotOf(date, tid) {
   const d = state.assignments[date]; if (!d) return null;
   if (d.bus === tid) return 'bus'; if (d.gate === tid) return 'gate';
   const active = activeComms(date);
-  for (const c of active) { const arr = d.committees[c.id] || []; for (let k = 0; k < arr.length; k++) if (arr[k] === tid) return `c:${c.id}:${k}`; }
+  for (const c of active) { const arr = slotsOf(date, c); for (let k = 0; k < arr.length; k++) if (arr[k] === tid) return `c:${c.id}:${k}`; }
   return null;
 }
 function canTake(date, key, tid, st) {
@@ -568,7 +614,7 @@ function loads(exceptDate) {
   distDates().forEach(d => {
     if (d === exceptDate) return;
     const a = state.assignments[d], durs = gradeDurations(d);
-    activeComms(d).forEach(c => (a.committees[c.id] || []).forEach(tid => { if (tid && L[tid]) { L[tid].min += commDur(d, c, durs); L[tid].days++; } }));
+    activeComms(d).forEach(c => slotsOf(d, c).forEach(tid => { if (tid && L[tid]) { L[tid].min += commDur(d, c, durs); L[tid].days++; } }));
     ['bus', 'gate'].forEach(k => { if (a[k] && L[a[k]]) { L[a[k]].duty++; L[a[k]].days++; L[a[k]].min += dayDur(d); } }); // المناوبة يوم مراقبة
   });
   return L;
@@ -599,19 +645,19 @@ function minCostFlow(n, edges, S, T) {
   return { flow, E };
 }
 function planDays(dates, random, prefer) {
-  const st = computeStatus(), per = Math.max(1, +state.settings.perCommittee || 1), T = state.teachers;
+  const st = computeStatus(), T = state.teachers;
   const base = {}; T.forEach(t => base[t.id] = { min: 0, days: 0 });
   distDates().forEach(d => {
     if (dates.includes(d)) return;
     const a = state.assignments[d], durs = gradeDurations(d);
-    activeComms(d).forEach(c => (a.committees[c.id] || []).forEach(tid => { if (tid && base[tid]) { base[tid].min += commDur(d, c, durs); base[tid].days++; } }));
+    activeComms(d).forEach(c => slotsOf(d, c).forEach(tid => { if (tid && base[tid]) { base[tid].min += commDur(d, c, durs); base[tid].days++; } }));
     ['bus', 'gate'].forEach(k => { if (a[k] && base[a[k]]) { base[a[k]].min += dayDur(d); base[a[k]].days++; } });
   });
   const dutyCnt = {}; distDates().forEach(d => { if (dates.includes(d)) return; ['bus', 'gate'].forEach(k => { const x = state.assignments[d][k]; if (x) dutyCnt[x] = (dutyCnt[x] || 0) + 1; }); });
   const used = {}, slots = [];
   dates.forEach(d => {
     used[d] = new Set(); const a = state.assignments[d], durs = gradeDurations(d);
-    activeComms(d).forEach(c => { for (let k = 0; k < perOf(c); k++) {
+    activeComms(d).forEach(c => { for (let k = 0; k < perIn(d, c); k++) {
       const key = `c:${c.id}:${k}`, tid = a ? getSlot(d, key) : null;
       if (tid && base[tid]) { used[d].add(tid); base[tid].min += commDur(d, c, durs); base[tid].days++; }
       else slots.push({ d, key, grade: c.grade || '', dur: commDur(d, c, durs), special: !!c.special });
@@ -696,17 +742,18 @@ function planDays(dates, random, prefer) {
 let overLimit = [];
 function fillDay(date) {
   overLimit = [];
+  if (isLocked(date)) return { filled: 0, short: 0, locked: true };
   const st = computeStatus();
   const a = state.assignments[date] || (state.assignments[date] = emptyDay());
-  const per = Math.max(1, +state.settings.perCommittee || 1), comms = activeComms(date);
-  comms.forEach(c => { for (let k = 0; k < perOf(c); k++) { const key = `c:${c.id}:${k}`, tid = getSlot(date, key); if (tid && !canTake(date, key, tid, st)) setSlotRaw(date, key, null); } });
+  const comms = activeComms(date);
+  comms.forEach(c => { if (a.committees[c.id]) a.committees[c.id] = a.committees[c.id].slice(0, perIn(date, c)); for (let k = 0; k < perIn(date, c); k++) { const key = `c:${c.id}:${k}`, tid = getSlot(date, key); if (tid && !canTake(date, key, tid, st)) setSlotRaw(date, key, null); } });
   ['bus', 'gate'].forEach(k => { if (a[k] && !canTake(date, k, a[k], st)) a[k] = null; });
   const future = examDates().filter(d => d === date || !isDist(d));
   const plan = planDays(future, true, date);
   let filled = 0, short = 0;
   plan.slots.forEach((s, i) => { if (s.d === date && plan.assign[i]) { setSlotRaw(date, s.key, plan.assign[i]); filled++; } });
   // حل أخير: إن بقيت لجنة فارغة (غياب ولا يوجد معلم ضمن حده) يُكلَّف الأقل عبئاً حتى لو تجاوز حده، فلا تبقى لجنة بلا مراقب
-  const busy = new Set(); comms.forEach(c => (a.committees[c.id] || []).forEach(x => x && busy.add(x))); if (a.bus) busy.add(a.bus); if (a.gate) busy.add(a.gate);
+  const busy = new Set(); comms.forEach(c => slotsOf(date, c).forEach(x => x && busy.add(x))); if (a.bus) busy.add(a.bus); if (a.gate) busy.add(a.gate);
   const Lx = loads();
   plan.slots.filter(s => s.d === date && !getSlot(date, s.key)).forEach(s => {
     // الترتيب: معلم ضمن حده ← معلم تصحيح ضمن حده ← معلم تجاوز حده ← معلم تصحيح تجاوز حده
@@ -758,6 +805,7 @@ function checkReady() {
 }
 function distributeDay(date, redo) {
   if (!checkReady()) return;
+  if (isLocked(date)) return lockedMsg(date);
   if (redo) { if (!confirm(`إعادة توزيع يوم ${dayName(date)}؟ ستُستبدل أسماء هذا اليوم.`)) return; state.assignments[date] = emptyDay(); }
   const r = fillDay(date);
   save(); renderDist(); renderFair(); renderHeader();
@@ -766,6 +814,7 @@ function distributeDay(date, redo) {
 
 /* ---------- التبديل اليدوي والغياب ---------- */
 function changeSlot(date, key, newTid) {
+  if (isLocked(date)) { lockedMsg(date); renderDist(); return; }
   const old = getSlot(date, key); newTid = newTid || null; if (old === newTid) return;
   const st = computeStatus();
   if (newTid) {
@@ -782,6 +831,7 @@ function changeSlot(date, key, newTid) {
 }
 function proctorDaysOf(tid) { return distDates().filter(d => !!findSlotOf(d, tid)).length; } // المناوبة تُحسب يوم مراقبة
 function markAbsent(date, tid) {
+  if (isLocked(date)) return lockedMsg(date);
   const t = teacher(tid); if (!t) return;
   const slot = findSlotOf(date, tid);
   if (!t.offDays.includes(date)) t.offDays.push(date);
@@ -791,7 +841,7 @@ function markAbsent(date, tid) {
   if (slot) { fillDay(date); const rep = getSlot(date, slot); msg += rep ? ` — البديل: ${tName(rep)}${overLimit.length ? ' ⚠️ ' + overLimit.join('، ') : ''}` : ' — لا يوجد بديل متاح'; }
   save(); renderDist(); renderFair(); renderTeachers(); toast(msg);
 }
-function unOff(date, tid) { const t = teacher(tid); if (!t) return; t.offDays = t.offDays.filter(d => d !== date); if ($('#tId').value === tid) renderTeacherForm(t); save(); renderDist(); renderFair(); renderTeachers(); toast(`أُلغي إعفاء ${t.name}، وهو الآن في الاحتياط`); }
+function unOff(date, tid) { if (isLocked(date)) return lockedMsg(date); const t = teacher(tid); if (!t) return; t.offDays = t.offDays.filter(d => d !== date); if ($('#tId').value === tid) renderTeacherForm(t); save(); renderDist(); renderFair(); renderTeachers(); toast(`أُلغي إعفاء ${t.name}، وهو الآن في الاحتياط`); }
 
 /* ---------- العرض ---------- */
 function renderAll() {
@@ -817,11 +867,20 @@ function renderComms() {
   const sel = $('#spGrade').value;
   $('#spGrade').innerHTML = '<option value="">كل الأيام (غير محدد)</option>' + gradeOptions(sel);
   if (!state.committees.length) { $('#commsList').innerHTML = '<div class="empty"><span class="big">🚪</span>أضف الصفوف وستظهر اللجان هنا تلقائياً</div>'; return; }
-  $('#commsList').innerHTML = `<table><thead><tr><th style="width:50px">م</th><th>اللجنة</th><th>الصف</th><th>المكان (اختياري)</th><th style="width:50px"></th></tr></thead><tbody>${state.committees.map((c, i) => `
+  const dates = examDates();
+  const perSel = c => `<select class="persel ${perOf(c) >= 2 ? 'two' : ''}" data-cper="${c.id}"><option value="" ${!c.per ? 'selected' : ''}>الافتراضي (${defPer()})</option>${[1, 2, 3].map(n => `<option value="${n}" ${+c.per === n ? 'selected' : ''}>${n === 1 ? '1 — مراقب واحد' : n === 2 ? '2 — مراقبان' : '3 مراقبين'}</option>`).join('')}</select>`;
+  const offSel = c => {
+    const ds = dates.filter(d => c.special ? (!c.grade || state.exams.some(e => e.date === d && e.grade === c.grade)) : state.exams.some(e => e.date === d && e.grade === c.grade));
+    if (!ds.length) return '<span class="hint">لا توجد اختبارات بعد</span>';
+    return `<div class="offd">${ds.map(d => { const on = (c.offDates || []).includes(d), lk = isLocked(d); return `<label class="${on ? 'on' : ''}" title="${lk ? 'يوم مقفل' : on ? 'مستبعدة في هذا اليوم' : 'تعمل في هذا اليوم'}"><input type="checkbox" data-coff="${c.id}" value="${d}" ${on ? 'checked' : ''} ${lk ? 'disabled' : ''}>${lk ? '🔒 ' : ''}${shortDate(d)}</label>`; }).join('')}</div>`;
+  };
+  $('#commsList').innerHTML = `<table><thead><tr><th style="width:40px">م</th><th>اللجنة</th><th>الصف</th><th>المكان (اختياري)</th><th style="width:150px">👥 عدد المراقبين</th><th>🚫 أيام الاستبعاد <span class="hint">(علّم اليوم لاستبعادها)</span></th><th style="width:50px"></th></tr></thead><tbody>${state.committees.map((c, i) => `
     <tr><td>${i + 1}</td>
     <td>${c.special ? `<input type="text" value="${esc(c.name)}" data-cedit="name" data-id="${c.id}">` : `<b>${esc(c.name)}</b>`}</td>
-    <td>${c.special ? `<select data-cedit="grade" data-id="${c.id}"><option value="">كل الأيام</option>${state.grades.map(g => `<option ${g === c.grade ? 'selected' : ''}>${esc(g)}</option>`).join('')}</select>` : esc(c.grade)}</td>
+    <td>${c.special ? `<select data-cedit="grade" data-id="${c.id}" style="min-width:120px"><option value="">كل الأيام</option>${state.grades.map(g => `<option ${g === c.grade ? 'selected' : ''}>${esc(g)}</option>`).join('')}</select>` : esc(c.grade)}</td>
     <td><input type="text" value="${esc(c.room || '')}" data-cedit="room" data-id="${c.id}" placeholder="مثال: الطابق الأول"></td>
+    <td>${perSel(c)}</td>
+    <td>${offSel(c)}</td>
     <td>${c.special ? `<button class="btn btn-d btn-sm" data-act="delSpecial" data-id="${c.id}">🗑️</button>` : ''}</td></tr>`).join('')}</tbody></table>`;
 }
 function renderTeacherForm(t) {
@@ -861,11 +920,11 @@ function renderExams() {
   const dates = examDates();
   if (!dates.length) { $('#examsList').innerHTML = '<div class="empty"><span class="big">📅</span>لم تتم إضافة اختبارات بعد</div>'; return; }
   $('#examsList').innerHTML = dates.map((d, i) => {
-    const ex = dayExams(d);
-    return `<div class="exam-day"><div class="h"><span>اليوم ${i + 1}: ${dayName(d)} — ${fmtDate(d)} ${isDist(d) ? '<span class="chip g">موزّع</span>' : ''}</span><span class="hint">${ex.length} اختبار</span></div>
+    const ex = dayExams(d, true);
+    return `<div class="exam-day"><div class="h"><span>اليوم ${i + 1}: ${dayName(d)} — ${fmtDate(d)} ${isDist(d) ? `<span class="chip g">${isLocked(d) ? '🔒 مقفل' : 'موزّع'}</span>` : ''}</span><span class="hint">${ex.length} اختبار</span></div>
     <table><tbody>${ex.map(e => {
       const noTeacher = !state.teachers.some(t => hasSubject(t, e.subject));
-      return `<tr><td style="width:110px"><span class="chip">${esc(e.grade)}</span></td><td><b>${esc(e.subject)}</b> ${noTeacher ? '<span class="chip a">لا يوجد معلم لهذه المادة</span>' : ''}</td>
+      return `<tr><td style="width:110px"><span class="chip ${gradeOff(d, e.grade) ? 'r' : ''}">${esc(e.grade)}${gradeOff(d, e.grade) ? ' 🚫 مستبعد' : ''}</span></td><td><b>${esc(e.subject)}</b> ${noTeacher ? '<span class="chip a">لا يوجد معلم لهذه المادة</span>' : ''}</td>
       <td style="width:130px"><input type="time" value="${esc(e.start || '')}" data-ex="start" data-id="${e.id}"></td>
       <td style="width:190px"><select data-ex="duration" data-id="${e.id}">${durOptions(e.duration)}</select></td>
       <td style="width:60px"><button class="btn btn-d btn-sm" data-act="delExam" data-id="${e.id}">🗑️</button></td></tr>`;
@@ -891,10 +950,11 @@ function slotSelect(date, key, st, L) {
     }
     return `<option value="${t.id}" ${t.id === cur ? 'selected' : ''} ${!ok && t.id !== cur ? 'disabled' : ''}>${esc(t.name)}${note}</option>`;
   }).join('');
+  if (isLocked(date)) return `<span class="slot"><select disabled><option>${cur ? esc(tName(cur)) : '— فارغ —'}</option></select></span>`;
   return `<span class="slot"><select data-slot="${key}" data-date="${date}" class="${cur ? '' : 'emptyslot'}"><option value="">— فارغ —</option>${opts}</select></span>`;
 }
 function dayHeader(date, idx, actions) {
-  return `<div class="day-h"><div style="display:flex;gap:12px;align-items:center"><div class="day-num ${isDist(date) ? '' : 'pend'}">${idx + 1}</div><div><h3>${dayName(date)}</h3><div class="date">${fmtDate(date)}</div></div></div>
+  return `<div class="day-h"><div style="display:flex;gap:12px;align-items:center"><div class="day-num ${isLocked(date) ? 'lock' : isDist(date) ? '' : 'pend'}">${isLocked(date) ? '🔒' : idx + 1}</div><div><h3>${dayName(date)}${isLocked(date) ? ' <span class="chip g">🔒 مقفل</span>' : ''}</h3><div class="date">${fmtDate(date)}</div></div></div>
     <div>${examGroups(date).map(g => `<span class="chip">${esc(g.subject)}: ${esc(g.label)}</span>`).join('')}</div>
     <div class="day-actions">${actions}</div></div>`;
 }
@@ -902,12 +962,12 @@ function dayView(date, idx, st, L) {
   if (!isDist(date)) {
     const blocked = state.teachers.filter(t => st[date][t.id]?.blocked);
     return `<div class="day pending">${dayHeader(date, idx, `<button class="btn btn-p" data-act="distDay" data-date="${date}">⚡ توزيع هذا اليوم</button>`)}
-      <div class="day-b"><span class="hint">لم يُوزَّع بعد. ${blocked.length ? `معفون في هذا اليوم: ${blocked.map(t => esc(t.name)).join('، ')}` : ''}</span></div></div>`;
+      <div class="day-b"><span class="hint">لم يُوزَّع بعد. ${blocked.length ? `معفون في هذا اليوم: ${blocked.map(t => esc(t.name)).join('، ')}` : ''}</span>${offBar(date)}</div></div>`;
   }
-  const d = state.assignments[date], durs = gradeDurations(date), per = Math.max(1, +state.settings.perCommittee || 1);
+  const d = state.assignments[date], durs = gradeDurations(date), lk = isLocked(date);
   const comms = activeComms(date);
   const assigned = new Set();
-  comms.forEach(c => (d.committees[c.id] || []).forEach(x => x && assigned.add(x)));
+  comms.forEach(c => slotsOf(date, c).forEach(x => x && assigned.add(x)));
   if (d.bus) assigned.add(d.bus); if (d.gate) assigned.add(d.gate);
   const blocked = state.teachers.filter(t => st[date][t.id]?.blocked);
   const exemptP = state.teachers.filter(t => st[date][t.id]?.noProctor);
@@ -915,16 +975,19 @@ function dayView(date, idx, st, L) {
   let empty = 0;
   const rows = comms.map(c => {
     const cells = [];
-    for (let k = 0; k < perOf(c); k++) { const key = `c:${c.id}:${k}`; if (!getSlot(date, key)) empty++; cells.push(slotSelect(date, key, st, L)); }
-    return `<tr><td><b>${esc(c.name)}</b></td><td>${esc(commSubj(date, c))} <span class="hint">(${fmtDur(commDur(date, c, durs))})</span></td><td>${esc(c.room || '—')}</td><td>${cells.join(' ')}</td></tr>`;
+    const n = perIn(date, c);
+    for (let k = 0; k < n; k++) { const key = `c:${c.id}:${k}`; if (!getSlot(date, key)) empty++; cells.push(slotSelect(date, key, st, L)); }
+    return `<tr class="${n > 1 ? 'c2' : ''}"><td><b>${esc(c.name)}</b>${n > 1 ? ` <span class="chip" style="background:#f3e8ff;color:#6b21a8">👥 ${n}</span>` : ''}</td><td>${esc(commSubj(date, c))} <span class="hint">(${fmtDur(commDur(date, c, durs))})</span></td><td>${esc(c.room || '—')}</td><td>${cells.join(' ')}</td><td style="width:60px">${lk ? '' : `<button class="xbtn" data-act="offComm" data-id="${c.id}" data-date="${date}" title="استبعاد هذه اللجنة في هذا اليوم">🚫 استبعاد</button>`}</td></tr>`;
   }).join('');
   if (!d.bus) empty++; if (!d.gate) empty++;
   const absentOpts = state.teachers.filter(t => !st[date][t.id]?.blocked).map(t => `<option value="${t.id}">${esc(t.name)}</option>`).join('');
-  return `<div class="day">
-    ${dayHeader(date, idx, `<button class="btn btn-g btn-sm" data-act="printDay" data-date="${date}">🖨️ طباعة</button><button class="btn btn-g btn-sm" data-act="redoDay" data-date="${date}">🔄 إعادة التوزيع</button><button class="btn btn-d btn-sm" data-act="clearDay" data-date="${date}">✕ إلغاء</button>`)}
+  return `<div class="day ${lk ? 'locked' : ''}">
+    ${dayHeader(date, idx, lk ? `<button class="btn btn-g btn-sm" data-act="printDay" data-date="${date}">🖨️ طباعة</button><button class="btn btn-g btn-sm" data-act="unlockDay" data-date="${date}">🔓 إلغاء القفل</button>`
+      : `<button class="btn btn-g btn-sm" data-act="printDay" data-date="${date}">🖨️ طباعة</button><button class="btn btn-p btn-sm" data-act="lockDay" data-date="${date}">🔒 قفل اليوم</button><button class="btn btn-g btn-sm" data-act="redoDay" data-date="${date}">🔄 إعادة التوزيع</button><button class="btn btn-d btn-sm" data-act="clearDay" data-date="${date}">✕ إلغاء</button>`)}
     <div class="day-b">
-      <div class="absent-bar"><span>🙋‍♂️ <b>غياب أو إعفاء معلم في هذا اليوم:</b></span><select data-absent="${date}"><option value="">اختر المعلم...</option>${absentOpts}</select><span class="hint">يُعفى من كل المهام ويُختار بديله تلقائياً بعدالة</span></div>
-      ${comms.length ? `<table><thead><tr><th>اللجنة (الصف)</th><th>المادة</th><th>المكان</th><th>المراقب</th></tr></thead><tbody>${rows}</tbody></table>` : '<div class="warn">لا توجد لجان للصفوف التي لديها اختبار في هذا اليوم</div>'}
+      ${lk ? `<div class="lockbar">🔒 <b>هذا اليوم مقفل</b> — لا يمكن تعديله أو مسحه أو إعادة توزيعه، ويبقى محفوظاً كما هو. لتعديله اضغط «🔓 إلغاء القفل».</div>` : `<div class="absent-bar"><span>🙋‍♂️ <b>غياب أو إعفاء معلم في هذا اليوم:</b></span><select data-absent="${date}"><option value="">اختر المعلم...</option>${absentOpts}</select><span class="hint">يُعفى من كل المهام ويُختار بديله تلقائياً بعدالة</span></div>`}
+      ${comms.length ? `<table><thead><tr><th>اللجنة (الصف)</th><th>المادة</th><th>المكان</th><th>المراقب</th><th></th></tr></thead><tbody>${rows}</tbody></table>` : '<div class="warn">لا توجد لجان للصفوف التي لديها اختبار في هذا اليوم</div>'}
+      ${offBar(date)}
       <div class="duties">
         <div class="duty bus"><b>🚌 مناوبة الحافلات</b>${slotSelect(date, 'bus', st, L)}</div>
         <div class="duty gate"><b>🚪 مناوبة البوابة الرئيسية</b>${slotSelect(date, 'gate', st, L)}</div>
@@ -932,10 +995,29 @@ function dayView(date, idx, st, L) {
       ${(() => { const rdy = t => !st[date][t.id].noProctor && !st[date][t.id].correction && L[t.id].days < maxOf(t) && comms.some(c => !t.excludedGrades.includes(c.grade)); const nR = reserve.filter(rdy).length;
         return `<div class="sec-t">🧍 المعلمون الاحتياط (${reserve.length}) <span class="chip ${nR ? 'g' : 'r'}">✋ جاهز للتبديل: ${nR}</span> <span class="hint">(لديه رصيد أيام ويمكنه المراقبة)</span></div>
       <div>${reserve.map(t => st[date][t.id].correction ? `<span class="chip a" title="عنده تصحيح — يُستعان به عند الحاجة فقط">✍️ ${esc(t.name)} — تصحيح</span>` : `<span class="chip ${rdy(t) ? 'g' : ''}" title="${rdy(t) ? 'جاهز للتبديل' : 'استنفد رصيد أيامه'}">${rdy(t) ? '✋ ' : ''}${esc(t.name)}${st[date][t.id].noProctor ? ' 🎁' : ''}</span>`).join('') || '<span class="hint">لا يوجد</span>'}</div>`; })()}
-      ${blocked.length ? `<div class="sec-t">⛔ غير مكلّفين اليوم (${blocked.length})</div><div>${blocked.map(t => { const s = st[date][t.id]; return `<span class="chip ${s.off ? 'a' : 'r'}">${esc(t.name)} — ${esc(s.reason)}${s.off ? ` <button data-act="unOff" data-date="${date}" data-id="${t.id}" title="إلغاء الإعفاء">✕</button>` : ''}</span>`; }).join('')}</div>` : ''}
+      ${blocked.length ? `<div class="sec-t">⛔ غير مكلّفين اليوم (${blocked.length})</div><div>${blocked.map(t => { const s = st[date][t.id]; return `<span class="chip ${s.off ? 'a' : 'r'}">${esc(t.name)} — ${esc(s.reason)}${s.off && !lk ? ` <button data-act="unOff" data-date="${date}" data-id="${t.id}" title="إلغاء الإعفاء">✕</button>` : ''}</span>`; }).join('')}</div>` : ''}
       ${exemptP.length ? `<div class="hint" style="margin-top:6px">🎁 معفى من المراقبة اليوم (مادته في اليوم الأخير): ${exemptP.map(t => esc(t.name)).join('، ')}</div>` : ''}
-      ${empty ? `<div class="warn">⚠️ يوجد ${empty} خانة فارغة <button class="btn btn-p btn-sm" data-act="fillDay" data-date="${date}">🪄 تعبئة الخانات الفارغة</button></div>` : ''}
+      ${empty && !lk ? `<div class="warn">⚠️ يوجد ${empty} خانة فارغة <button class="btn btn-p btn-sm" data-act="fillDay" data-date="${date}">🪄 تعبئة الخانات الفارغة</button></div>` : ''}
     </div></div>`;
+}
+/* تنظيف يوم موزّع غير مقفل بعد تغيير اللجان: حذف تكليفات اللجان غير العاملة والخانات الزائدة */
+function pruneDay(date) {
+  const a = state.assignments[date]; if (!a || a.locked) return;
+  const act = new Map(activeComms(date).map(c => [c.id, c]));
+  Object.keys(a.committees).forEach(id => { const c = act.get(id); if (!c) delete a.committees[id]; else a.committees[id] = a.committees[id].slice(0, perIn(date, c)); });
+}
+function setCommOff(cid, date, off) {
+  const c = committee(cid); if (!c) return;
+  if (isLocked(date)) return lockedMsg(date);
+  const had = isDist(date) ? slotsOf(date, c).filter(Boolean).map(tName) : [];
+  c.offDates = (c.offDates || []).filter(x => x !== date); if (off) c.offDates.push(date);
+  if (isDist(date)) pruneDay(date);
+  save(); renderComms(); renderExams(); renderDist(); renderFair();
+  toast(off ? `🚫 استُبعدت ${c.name} يوم ${dayName(date)}${had.length ? ` — أصبح ${had.join('، ')} في الاحتياط` : ''}` : `↩️ عادت ${c.name} يوم ${dayName(date)}${isDist(date) ? ' — اضغط «تعبئة الخانات الفارغة» لتعيين مراقبها' : ''}`);
+}
+function offBar(date) {
+  const off = offComms(date); if (!off.length) return '';
+  return `<div class="hint" style="margin-top:10px;background:#fef2f2;border-radius:10px;padding:8px 12px;color:#991b1b">🚫 <b>لجان مستبعدة اليوم:</b> ${off.map(c => `<span class="chip r">${esc(c.name)} <button data-act="onComm" data-id="${c.id}" data-date="${date}" title="إرجاع اللجنة لهذا اليوم">↩️</button></span>`).join('')} <span>(لا يوزَّع عليها ولا تظهر في الكشف)</span></div>`;
 }
 function renderDist() {
   renderHeader();
@@ -984,9 +1066,9 @@ function pdfHead(date, idx) {
 }
 function pdfSign() { return `<div class="p-sign"><div>رئيس لجنة الاختبارات<i></i></div><div>مدير المدرسة${state.settings.principal ? ': ' + esc(state.settings.principal) : ''}<i></i></div></div>`; }
 function pdfDay(date, idx, st) {
-  const d = state.assignments[date], per = Math.max(1, +state.settings.perCommittee || 1);
+  const d = state.assignments[date];
   const comms = activeComms(date);
-  const assigned = new Set(); comms.forEach(c => (d.committees[c.id] || []).forEach(x => x && assigned.add(x))); if (d.bus) assigned.add(d.bus); if (d.gate) assigned.add(d.gate);
+  const assigned = new Set(); comms.forEach(c => slotsOf(date, c).forEach(x => x && assigned.add(x))); if (d.bus) assigned.add(d.bus); if (d.gate) assigned.add(d.gate);
   const reserve = state.teachers.filter(t => !st[date][t.id]?.blocked && !assigned.has(t.id));
   const blocked = state.teachers.filter(t => st[date][t.id]?.blocked);
   const exams = `<div class="p-exams">${examGroups(date).map(g => `<div class="p-exam"><b>${esc(g.subject)}</b> — ${esc(g.label)} <small>(${esc(g.start || '')} • ${fmtDur(g.duration)})</small></div>`).join('')}</div>`;
@@ -995,7 +1077,7 @@ function pdfDay(date, idx, st) {
   const sec = (title, cls) => `<tr class="p-sec ${cls}"><td colspan="5">${title}</td></tr>`;
   // الصفحة الأولى: المراقبة
   let r1 = mk(), rows1 = '';
-  comms.forEach(c => { for (let k = 0; k < perOf(c); k++) rows1 += r1(tName(getSlot(date, `c:${c.id}:${k}`)), `${esc(c.name)}${c.room ? ` <small>(${esc(c.room)})</small>` : ''}`); });
+  comms.forEach(c => { const n = perIn(date, c); for (let k = 0; k < n; k++) rows1 += r1(tName(getSlot(date, `c:${c.id}:${k}`)), `${esc(c.name)}${n > 1 ? ` <small>(مراقب ${k + 1})</small>` : ''}${c.room ? ` <small>(${esc(c.room)})</small>` : ''}`); });
   // الصفحة الثانية: المناوبة والاحتياط
   let r2 = mk(), rows2 = sec('🛡️ المناوبة', 's2') + r2(tName(d.bus), 'مناوبة الحافلات') + r2(tName(d.gate), 'مناوبة البوابة الرئيسية');
   const resA = reserve.filter(t => !st[date][t.id].correction), resC = reserve.filter(t => st[date][t.id].correction);
@@ -1099,7 +1181,9 @@ document.addEventListener('change', e => {
   if (el.dataset.slot) changeSlot(el.dataset.date, el.dataset.slot, el.value);
   if (el.dataset.absent && el.value) { const t = teacher(el.value); if (confirm(`تسجيل غياب/إعفاء ${t.name} في هذا اليوم؟`)) markAbsent(el.dataset.absent, el.value); else el.value = ''; }
   if (el.dataset.max) { const t = teacher(el.dataset.max); if (t) { t.maxDays = el.value === '' ? null : +el.value; save(); renderTeachers(); renderFair(); renderDist(); toast(`حد ${t.name}: ${el.value === '' ? 'الافتراضي' : el.value + ' أيام'}`); } }
-  if (el.dataset.ex) { const x = state.exams.find(q => q.id === el.dataset.id); if (x) { x[el.dataset.ex] = el.dataset.ex === 'duration' ? +el.value : el.value; save(); renderDist(); renderFair(); toast('تم تعديل الاختبار'); } }
+  if (el.dataset.cper) { const c = committee(el.dataset.cper); if (c) { c.per = el.value === '' ? null : +el.value; distDates().forEach(pruneDay); save(); renderComms(); renderDist(); renderFair(); toast(`${c.name}: ${perOf(c)} ${perOf(c) === 1 ? 'مراقب' : perOf(c) === 2 ? 'مراقبان' : 'مراقبين'}${distDates().some(d => !isLocked(d)) ? ' — الأيام الموزعة غير المقفلة تتحدث، اضغط «تعبئة الخانات الفارغة» إن ظهرت' : ''}`); } }
+  if (el.dataset.coff) setCommOff(el.dataset.coff, el.value, el.checked);
+  if (el.dataset.ex) { const x = state.exams.find(q => q.id === el.dataset.id); if (x && isLocked(x.date)) { lockedMsg(x.date); renderExams(); return; } if (x) { x[el.dataset.ex] = el.dataset.ex === 'duration' ? +el.value : el.value; save(); renderDist(); renderFair(); toast('تم تعديل الاختبار'); } }
   if (el.id === 'eGrade') renderDurGrid();
   if (el.id === 'eDur') document.querySelectorAll('#eDurGrid select').forEach(s => s.value = el.value);
   if (el.id === 'teachersFile' && el.files[0]) { importTeachers(el.files[0]); el.value = ''; }
@@ -1125,8 +1209,8 @@ document.addEventListener('click', e => {
       $('#spName').value = ''; $('#spRoom').value = '';
       save(); renderAll(); toast('تمت إضافة اللجنة — أعد توزيع الأيام القادمة لتشملها'); break;
     }
-    case 'delSpecial': if (!confirm('حذف هذه اللجنة؟')) return; state.committees = state.committees.filter(c => c.id !== id); save(); renderAll(); break;
-    case 'delGrade': { const g = state.grades[+b.dataset.i]; if (!confirm(`حذف الصف «${g}» ولجنته؟`)) return; state.grades.splice(+b.dataset.i, 1); save(); renderAll(); break; }
+    case 'delSpecial': if (commInLocked(id)) return toast(`لا يمكن حذف اللجنة: موجودة في يوم مقفل (${dayName(commInLocked(id))})`); if (!confirm('حذف هذه اللجنة؟')) return; state.committees = state.committees.filter(c => c.id !== id); save(); renderAll(); break;
+    case 'delGrade': { const g = state.grades[+b.dataset.i], gc = state.committees.find(c => !c.special && c.grade === g); if (gc && commInLocked(gc.id)) return toast(`لا يمكن حذف الصف «${g}»: لجنته في يوم مقفل (${dayName(commInLocked(gc.id))})`); if (!confirm(`حذف الصف «${g}» ولجنته؟`)) return; state.grades.splice(+b.dataset.i, 1); save(); renderAll(); break; }
     case 'saveTeacher': {
       const name = $('#tName').value.trim(); if (!name) return toast('اكتب اسم المعلم');
       const data = {
@@ -1145,10 +1229,11 @@ document.addEventListener('click', e => {
       renderTeacherForm(t); $('#tFormTitle').textContent = '✏️ تعديل: ' + t.name; $('#tCancel').hidden = false; window.scrollTo({ top: 0, behavior: 'smooth' }); break;
     }
     case 'cancelTeacher': resetTeacherForm(); break;
-    case 'delTeacher': if (!confirm(`حذف المعلم «${tName(id)}»؟`)) return; state.teachers = state.teachers.filter(t => t.id !== id); save(); renderTeachers(); renderHeader(); renderDist(); renderFair(); break;
+    case 'delTeacher': if (teacherInLocked(id)) return toast(`لا يمكن حذف ${tName(id)}: مكلّف في يوم مقفل (${dayName(teacherInLocked(id))})`); if (!confirm(`حذف المعلم «${tName(id)}»؟`)) return; state.teachers = state.teachers.filter(t => t.id !== id); save(); renderTeachers(); renderHeader(); renderDist(); renderFair(); break;
     case 'addExam': {
       const d = $('#eDate').value, g = $('#eGrade').value, subject = $('#eSubject').value.trim(), start = $('#eStart').value, dur = +$('#eDur').value;
       if (!d || !g || !subject) return toast('أكمل بيانات الاختبار');
+      if (isLocked(d)) return lockedMsg(d);
       const grid = {}; document.querySelectorAll('#eDurGrid select').forEach(s => grid[s.dataset.g] = +s.value);
       const grades = g === '__all__' ? state.grades : [g];
       let added = 0;
@@ -1161,19 +1246,33 @@ document.addEventListener('click', e => {
       save(); renderExams(); renderHeader(); renderSubjectsDL(); renderTeacherForm(); renderDist();
       toast(added > 1 ? `تمت إضافة الاختبار لـ ${added} صفوف` : 'تمت إضافة الاختبار'); break;
     }
-    case 'delExam': state.exams = state.exams.filter(x => x.id !== id); save(); renderExams(); renderHeader(); renderTeacherForm(); renderDist(); renderFair(); break;
+    case 'delExam': { const x = state.exams.find(q => q.id === id); if (x && isLocked(x.date)) return lockedMsg(x.date); } state.exams = state.exams.filter(x => x.id !== id); save(); renderExams(); renderHeader(); renderTeacherForm(); renderDist(); renderFair(); break;
+    case 'offComm': if (!confirm(`استبعاد ${committee(id)?.name} يوم ${dayName(date)}؟\nلن يوزَّع عليها مراقب ولن تظهر في الكشف.`)) return; setCommOff(id, date, true); break;
+    case 'onComm': setCommOff(id, date, false); break;
+    case 'lockDay': {
+      const empty = activeComms(date).reduce((n, c) => { for (let k = 0; k < perIn(date, c); k++) if (!getSlot(date, `c:${c.id}:${k}`)) n++; return n; }, 0) + (state.assignments[date].bus ? 0 : 1) + (state.assignments[date].gate ? 0 : 1);
+      if (empty && !confirm(`يوجد ${empty} خانة فارغة في هذا اليوم. قفله رغم ذلك؟`)) return;
+      lockDay(date); save(); renderDist(); renderExams(); renderComms(); toast(`🔒 تم قفل يوم ${dayName(date)} — لن يُمسح أو يُعدَّل حتى تلغي القفل`); break;
+    }
+    case 'unlockDay': if (!confirm(`إلغاء قفل يوم ${dayName(date)}؟\nسيصبح قابلاً للتعديل والمسح.`)) return; unlockDay(date); pruneDay(date); save(); renderDist(); renderExams(); renderComms(); renderFair(); toast(`🔓 أُلغي قفل يوم ${dayName(date)}`); break;
+    case 'lockDone': {
+      const ds = distDates().filter(d => !isLocked(d)); if (!ds.length) return toast(distDates().length ? 'كل الأيام الموزعة مقفلة مسبقاً' : 'لا توجد أيام موزعة');
+      if (!confirm(`قفل ${ds.length} يوم موزّع؟\n${ds.map(d => '• ' + dayName(d) + ' ' + shortDate(d)).join('\n')}`)) return;
+      ds.forEach(lockDay); save(); renderDist(); renderExams(); renderComms(); toast(`🔒 تم قفل ${ds.length} يوم`); break;
+    }
     case 'distDay': distributeDay(date); break;
     case 'redoDay': distributeDay(date, true); break;
     case 'distNext': { const d = examDates().find(x => !isDist(x)); if (!d) return toast('تم توزيع جميع الأيام'); distributeDay(d); break; }
-    case 'fillDay': { const r = fillDay(date); save(); renderDist(); renderFair(); toast(r.short ? `بقيت ${r.short} خانة بدون معلم متاح` : 'تمت التعبئة ✅'); break; }
-    case 'clearDay': if (!confirm(`إلغاء توزيع يوم ${dayName(date)}؟`)) return; delete state.assignments[date]; save(); renderDist(); renderFair(); break;
+    case 'fillDay': { if (isLocked(date)) return lockedMsg(date); const r = fillDay(date); save(); renderDist(); renderFair(); toast(r.short ? `بقيت ${r.short} خانة بدون معلم متاح` : 'تمت التعبئة ✅'); break; }
+    case 'clearDay': if (isLocked(date)) return lockedMsg(date); if (!confirm(`إلغاء توزيع يوم ${dayName(date)}؟`)) return; delete state.assignments[date]; save(); renderDist(); renderFair(); break;
     case 'unOff': unOff(date, id); break;
     case 'clearAllDist': {
-      if (!distDates().length) return toast('لا يوجد توزيع لمسحه');
-      if (!confirm('سيتم مسح جدول التوزيع لكل الأيام فقط.\nالمعلمون والإعفاءات والصفوف وجدول الاختبارات تبقى كما هي.\n\nمتابعة؟')) return;
-      state.assignments = {}; // الإعفاءات وحالات الغياب تبقى كما هي
+      const open = distDates().filter(d => !isLocked(d)), lockedN = distDates().length - open.length;
+      if (!open.length) return toast(lockedN ? `🔒 كل الأيام الموزعة مقفلة (${lockedN}) — لا يوجد ما يُمسح` : 'لا يوجد توزيع لمسحه');
+      if (!confirm(`سيتم مسح توزيع ${open.length} يوم غير مقفل.${lockedN ? `\n🔒 الأيام المقفلة (${lockedN}) لن تُمسح.` : ''}\nالمعلمون والإعفاءات والصفوف وجدول الاختبارات تبقى كما هي.\n\nمتابعة؟`)) return;
+      open.forEach(d => delete state.assignments[d]); // الأيام المقفلة والإعفاءات تبقى
       save(); renderDist(); renderFair(); renderTeachers(); renderTeacherForm(); renderExams();
-      toast('تم مسح جدول التوزيع ✅ — يمكنك التوزيع من جديد'); break;
+      toast(`تم مسح جدول التوزيع ✅${lockedN ? ` — بقيت ${lockedN} أيام مقفلة كما هي 🔒` : ''}`); break;
     }
     case 'printAll': printDates(examDates()); break;
     case 'printDay': printDates([date]); break;
@@ -1192,7 +1291,7 @@ document.addEventListener('click', e => {
     case 'sample': if (!confirm('سيتم استبدال بياناتك الحالية ببيانات تجريبية. متابعة؟')) return; state = sampleData(); normalize(); save(); renderAll(); toast('تمت تعبئة بيانات تجريبية — اذهب لتبويب التوزيع'); break;
     case 'resetAll': {
       if ($('#resetConfirm').value.trim() !== 'مسح') { $('#resetConfirm').focus(); return toast('اكتب كلمة «مسح» في الخانة للتأكيد'); }
-      if (!confirm('سيتم حذف كل البيانات نهائياً ولا يمكن التراجع. متابعة؟')) return;
+      if (!confirm(`سيتم حذف كل البيانات نهائياً ولا يمكن التراجع${lockedDates().length ? ` — بما فيها ${lockedDates().length} أيام مقفلة 🔒` : ''}. متابعة؟`)) return;
       const keep = $('#resetKeepSettings').checked ? { ...state.settings } : null;
       state = defaultState(); if (keep) state.settings = keep;
       $('#resetConfirm').value = ''; resetTeacherForm(); save(); renderAll(); toast('تم مسح البيانات — يمكنك البدء من جديد ✅'); break;
