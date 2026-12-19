@@ -126,6 +126,7 @@ tr:hover td{background:#fafbff}
 .fc.ok{background:#f0fdf4;border:1.5px solid #86efac;color:#166534}
 .fc.bad{background:#fef2f2;border:1.5px solid #fca5a5;color:#991b1b}
 .addcomm{margin-top:14px;background:#f8f9ff;border:1.5px dashed #c7cbf0;border-radius:12px;padding:12px 14px}
+td.fcol,th.fcol{background:#f5f6ff}
 /* ===== الطباعة / PDF ===== */
 #printArea{display:none}
 @media print{
@@ -186,7 +187,7 @@ tr:hover td{background:#fafbff}
         <p>منصة توزيع المعلمين على لجان الاختبارات والمناوبة والاحتياط</p>
       </div>
     </div>
-    <div style="display:flex;gap:8px;align-items:center"><span class="ver">الإصدار 17</span><div class="sync"><span class="dot" id="syncDot"></span><span id="syncText">جاري التحميل...</span></div></div>
+    <div style="display:flex;gap:8px;align-items:center"><span class="ver">الإصدار 18</span><div class="sync"><span class="dot" id="syncDot"></span><span id="syncText">جاري التحميل...</span></div></div>
   </header>
 
   <div class="wrap">
@@ -356,7 +357,7 @@ tr:hover td{background:#fafbff}
     <section class="tab" id="tab-fair">
       <div class="card">
         <div class="toolbar"><h2>⚖️ ملخص التكليفات لكل معلم</h2><button class="btn btn-t" data-act="printFair">🖨️ طباعة الملخص</button></div>
-        <p class="sub">يُحسب من الأيام الموزعة فقط (بما فيها التعديلات وحالات الغياب)</p>
+        <p class="sub">ما تم فعلياً في الأيام الموزعة، وما سيحدث حتى نهاية الاختبارات حسب الخطة</p>
         <div id="fairList"></div>
       </div>
     </section>
@@ -628,8 +629,9 @@ function planDays(dates, random, prefer) {
     const days = dates.filter(d => slots.some(s => s.d === d && okFor(t, s)) || (d === last && K && canReady(t))); if (!days.length) return;
     tNode[t.id] = n++;
     for (let k = 1; k <= Math.min(rc, days.length); k++) { // تكلفة متصاعدة = توزيع متوازن
+      // العدالة حسب النصاب: تقليل مجموع (العبء² ÷ النصاب) يجعل عبء كل معلم متناسباً مع نصابه المسموح
       const tot = base[t.id].min + k * avgDur;
-      edges.push([S, tNode[t.id], 1, Math.round(tot * tot / 10)]);
+      edges.push([S, tNode[t.id], 1, Math.round(tot * tot / Math.max(1, maxOf(t)) / 10)]);
     }
     days.forEach(d => { xNode[t.id + '|' + d] = n++; edges.push([tNode[t.id], xNode[t.id + '|' + d], 1, 0]); });
   });
@@ -656,14 +658,15 @@ function planDays(dates, random, prefer) {
   const tm = {}, td = {}; T.forEach(t => { tm[t.id] = base[t.id].min; td[t.id] = base[t.id].days; });
   slots.forEach((s, i) => { const tid = assign[i]; if (tid) { tm[tid] += s.dur; td[tid]++; used[s.d].add(tid); } });
   ready.forEach(tid => { td[tid]++; used[last].add(tid); }); // يُحجز له يوم من رصيده، ولا يُكلّف بمراقبة في اليوم الأخير
-  const f = (m, dd) => m * m + 0.5 * (dd * avgDur) * (dd * avgDur);
+  const qOf = {}; T.forEach(t => qOf[t.id] = Math.max(1, maxOf(t)));
+  const f = (m, dd, id) => (m * m + 0.5 * (dd * avgDur) * (dd * avgDur)) / qOf[id];
   for (let pass = 0; pass < 25; pass++) {
     let improved = false;
     slots.forEach((s, i) => {
       const A = assign[i]; if (!A) return;
       T.forEach(B => { // استبدال بمعلم متاح أقل عبئاً
         if (B.id === A || !okFor(B, s) || td[B.id] + 1 > maxOf(B)) return;
-        const delta = f(tm[A] - s.dur, td[A] - 1) + f(tm[B.id] + s.dur, td[B.id] + 1) - f(tm[A], td[A]) - f(tm[B.id], td[B.id]);
+        const delta = f(tm[A] - s.dur, td[A] - 1, A) + f(tm[B.id] + s.dur, td[B.id] + 1, B.id) - f(tm[A], td[A], A) - f(tm[B.id], td[B.id], B.id);
         if (delta < -1) { used[s.d].delete(A); used[s.d].add(B.id); tm[A] -= s.dur; td[A]--; tm[B.id] += s.dur; td[B.id]++; assign[i] = B.id; improved = true; }
       });
     });
@@ -672,12 +675,13 @@ function planDays(dates, random, prefer) {
       const A = assign[i], C = assign[j], tA = teacher(A), tC = teacher(C);
       if (tA.excludedGrades.includes(s2.grade) || tC.excludedGrades.includes(s.grade)) return;
       const dl = s2.dur - s.dur;
-      const delta = f(tm[A] + dl, td[A]) + f(tm[C] - dl, td[C]) - f(tm[A], td[A]) - f(tm[C], td[C]);
+      const delta = f(tm[A] + dl, td[A], A) + f(tm[C] - dl, td[C], C) - f(tm[A], td[A], A) - f(tm[C], td[C], C);
       if (delta < -1) { tm[A] += dl; tm[C] -= dl; assign[i] = C; assign[j] = A; improved = true; }
     }));
     if (!improved) break;
   }
-  return { slots, assign, tm, td, ready, K, last };
+  const proj = {}; T.forEach(t => proj[t.id] = { days: td[t.id] - ready.filter(x => x === t.id).length, min: tm[t.id] });
+  return { slots, assign, tm, td, ready, K, last, proj };
 }
 
 /* يوزّع الخانات الفارغة في يوم واحد اعتماداً على خطة تشمل كل الأيام القادمة */
@@ -732,7 +736,8 @@ function forecast() {
   plan.slots.forEach((s, i) => { if (plan.assign[i]) return; state.teachers.forEach(t => { const x = st[s.d][t.id]; if (x && !x.blocked && !x.correction && !x.noProctor && !t.excludedGrades.includes(s.grade) && plan.td[t.id] >= maxOf(t)) helpers.add(t.id); }); });
   const active = state.teachers.filter(t => maxOf(t) > 0 && plan.td[t.id] > 0 || plan.tm[t.id] > 0);
   const mins = active.map(t => plan.tm[t.id]);
-  _fcKey = key; _fc = { ready: plan.ready.length, K: plan.K, last: plan.last, dates, byDay, short: Object.values(byDay).reduce((a, b) => a + b.short, 0), helpers: [...helpers], minH: mins.length ? Math.min(...mins) : 0, maxH: mins.length ? Math.max(...mins) : 0 };
+  const ratios = state.teachers.filter(t => maxOf(t) > 0).map(t => plan.proj[t.id].days / maxOf(t));
+  _fcKey = key; _fc = { proj: plan.proj, rMin: ratios.length ? Math.min(...ratios) : 0, rMax: ratios.length ? Math.max(...ratios) : 0, ready: plan.ready.length, K: plan.K, last: plan.last, dates, byDay, short: Object.values(byDay).reduce((a, b) => a + b.short, 0), helpers: [...helpers], minH: mins.length ? Math.min(...mins) : 0, maxH: mins.length ? Math.max(...mins) : 0 };
   return _fc;
 }
 function forecastCard() {
@@ -743,7 +748,8 @@ function forecastCard() {
        <div class="hint">السبب: الحد الأقصى لأيام المعلمين المتاحين لا يكفي. ${fc.helpers.length ? `ارفع حد بعض هؤلاء من تبويب المعلمين: <b>${fc.helpers.slice(0, 12).map(id => esc(tName(id))).join('، ')}</b>` : 'أضف معلمين أو خفّف القيود.'}</div>`
     : `<div class="fc ok"><b>🔮 التوقع: جميع الأيام القادمة ستكتمل بدون نقص ✅</b>`;
   const rd = fc.K ? `<div style="margin-top:8px"><span class="chip ${fc.ready >= fc.K ? 'g' : 'a'}">🧍 الاحتياط الجاهز في اليوم الأخير (${shortDate(fc.last)}): ${fc.ready} من ${fc.K}${fc.ready < fc.K ? ' — ارفع حدود بعض المعلمين لزيادته' : ' ✓'}</span></div>` : '';
-  return `${head}<div style="margin-top:8px">${days}</div>${rd}<div class="hint" style="margin-top:6px">ساعات المراقبة المتوقعة في نهاية الاختبارات: من ${fmtDur(fc.minH) || '0'} إلى ${fmtDur(fc.maxH) || '0'} للمعلم</div></div>`;
+  const fr = `<div class="hint" style="margin-top:6px">⚖️ العدالة حسب النصاب: كل معلم سيستخدم بين <b>${Math.round(fc.rMin * 100)}%</b> و<b>${Math.round(fc.rMax * 100)}%</b> من نصابه حتى نهاية الاختبارات — التفاصيل في تبويب «العدالة والإحصائيات»</div>`;
+  return `${head}<div style="margin-top:8px">${days}</div>${rd}${fr}<div class="hint" style="margin-top:6px">ساعات المراقبة المتوقعة في نهاية الاختبارات: من ${fmtDur(fc.minH) || '0'} إلى ${fmtDur(fc.maxH) || '0'} للمعلم</div></div>`;
 }
 function checkReady() {
   if (!examDates().length) { toast('أضف جدول الاختبارات أولاً'); return false; }
@@ -955,11 +961,19 @@ function fairData() {
   });
 }
 function renderFair() {
-  if (!distDates().length) { $('#fairList').innerHTML = '<div class="empty"><span class="big">⚖️</span>سيظهر الملخص بعد توزيع أول يوم</div>'; return; }
-  const data = fairData(), maxMin = Math.max(1, ...data.map(r => r.min));
-  $('#fairList').innerHTML = `<table><thead><tr><th>المعلم</th><th>أيام المراقبة</th><th>الحد الأقصى</th><th>ساعات المراقبة</th><th></th><th>🚌 حافلات</th><th>🚪 بوابة</th><th>احتياط</th><th>أيام بلا تكليف</th></tr></thead><tbody>${data.sort((a, b) => b.min - a.min).map(r => `
-    <tr><td><b>${esc(r.t.name)}</b>${r.t.noDuty ? ' <span class="chip a">بلا مناوبة</span>' : ''}</td><td>${r.days > maxOf(r.t) ? `<span class="chip r">${r.days} تجاوز</span>` : r.days}</td><td style="width:170px">${maxSelect(r.t)}</td><td>${fmtDur(r.min) || '—'}</td>
-    <td style="width:140px"><div class="bar"><i style="width:${r.min / maxMin * 100}%"></i></div></td><td>${r.bus}</td><td>${r.gate}</td><td>${r.reserve}</td><td>${r.off}</td></tr>`).join('')}</tbody></table>`;
+  if (!examDates().length) { $('#fairList').innerHTML = '<div class="empty"><span class="big">⚖️</span>أضف المعلمين وجدول الاختبارات ليظهر التوقع</div>'; return; }
+  const data = fairData(), fc = forecast(), pend = fc.dates.length;
+  const rows = data.map(r => { const p = fc.proj?.[r.t.id] || { days: r.days, min: r.min }, q = maxOf(r.t); return { ...r, pd: p.days, pm: p.min, q, ratio: q ? p.days / q : 0 }; })
+    .sort((a, b) => b.ratio - a.ratio || b.pm - a.pm);
+  const bar = v => `<div class="bar" title="${Math.round(v * 100)}%"><i style="width:${Math.min(100, v * 100)}%;${v > 1 ? 'background:var(--red)' : ''}"></i></div>`;
+  $('#fairList').innerHTML = `${pend ? `<div class="notice" style="background:#eef0fb;color:#1e1b4b">🔮 الأعمدة الملوّنة تعرض <b>التوقع حتى نهاية الاختبارات</b> (${pend} يوم لم يُوزَّع بعد)، محسوباً بخطة تراعي نصاب كل معلم. يتحدث تلقائياً بعد كل توزيع أو غياب أو تعديل.</div>` : ''}
+  <table><thead><tr><th>المعلم</th><th>النصاب (الحد)</th><th>راقب حتى الآن</th><th class="fcol">المتوقع في النهاية</th><th class="fcol">ساعات متوقعة</th><th class="fcol" style="width:150px">نسبة استخدام النصاب</th><th>🚌</th><th>🚪</th><th>احتياط</th><th>بلا تكليف</th></tr></thead><tbody>${rows.map(r => `
+    <tr><td><b>${esc(r.t.name)}</b>${r.t.noDuty ? ' <span class="chip a">بلا مناوبة</span>' : ''}</td>
+    <td style="width:160px">${maxSelect(r.t)}</td>
+    <td>${r.days > r.q ? `<span class="chip r">${r.days} تجاوز</span>` : r.days} <span class="hint">(${fmtDur(r.min) || '0'})</span></td>
+    <td class="fcol"><b>${r.pd}</b> / ${r.q}</td><td class="fcol">${fmtDur(r.pm) || '—'}</td>
+    <td class="fcol">${bar(r.ratio)} <span class="hint">${Math.round(r.ratio * 100)}%</span></td>
+    <td>${r.bus}</td><td>${r.gate}</td><td>${r.reserve}</td><td>${r.off}</td></tr>`).join('')}</tbody></table>`;
 }
 
 /* ---------- PDF (عبر نافذة الطباعة) ---------- */
