@@ -187,7 +187,7 @@ td.fcol,th.fcol{background:#f5f6ff}
         <p>منصة توزيع المعلمين على لجان الاختبارات والمناوبة والاحتياط</p>
       </div>
     </div>
-    <div style="display:flex;gap:8px;align-items:center"><span class="ver">الإصدار 18</span><div class="sync"><span class="dot" id="syncDot"></span><span id="syncText">جاري التحميل...</span></div></div>
+    <div style="display:flex;gap:8px;align-items:center"><span class="ver">الإصدار 19</span><div class="sync"><span class="dot" id="syncDot"></span><span id="syncText">جاري التحميل...</span></div></div>
   </header>
 
   <div class="wrap">
@@ -345,7 +345,7 @@ td.fcol,th.fcol{background:#f5f6ff}
           <div class="rule">🎁 من كان اختبار مادته في اليوم الأخير يُعفى من المراقبة في اليوم الأول</div>
           <div class="rule">🧍 يُحجز في اليوم الأخير عدد من الاحتياط الجاهزين (لديهم رصيد أيام) لتعويض الغياب</div>
           <div class="rule">🔮 عند توزيع أي يوم تُخطَّط كل الأيام القادمة معاً، فلا يحدث نقص في الأيام الأخيرة وتتوازن ساعات المراقبة</div>
-          <div class="rule">🚌 يومياً: معلم لمناوبة الحافلات، ومعلم للبوابة (من غير المعفيين)، والبقية احتياط</div>
+          <div class="rule">🚌 يومياً: معلم لمناوبة الحافلات، ومعلم للبوابة (من غير المعفيين)، والبقية احتياط. <b>المناوبة تُحسب يوم مراقبة</b> من النصاب والساعات</div>
           <div class="rule">🔁 للتبديل: اختر اسماً من القائمة، وإن كان له دور آخر في اليوم نفسه يتبادلان</div>
         </div>
       </div>
@@ -512,6 +512,7 @@ function distDates() { return examDates().filter(isDist); }
 function dayExams(date) { return state.exams.filter(e => e.date === date).sort((a, b) => (a.start || '').localeCompare(b.start || '') || a.grade.localeCompare(b.grade, 'ar', { numeric: true })); }
 function gradeDurations(date) { const m = {}; dayExams(date).forEach(e => m[e.grade] = (m[e.grade] || 0) + (+e.duration || 0)); return m; }
 function gradeSubjects(date, grade) { return dayExams(date).filter(e => e.grade === grade).map(e => e.subject).join(' + '); }
+function dayDur(date) { const v = Object.values(gradeDurations(date)); return v.length ? Math.max(...v) : 0; } // مدة المناوبة = أطول اختبار في اليوم
 function activeComms(date) { const durs = gradeDurations(date), any = Object.keys(durs).length > 0; return state.committees.filter(c => c.special ? (c.grade ? durs[c.grade] : any) : durs[c.grade]); }
 /* اللجنة الخاصة: تعمل كل يوم اختبار، بمراقب واحد، ومدتها مدة اختبار صف الطالب (أو أطول اختبار في اليوم) */
 const perOf = c => Math.max(1, +state.settings.perCommittee || 1); // نفس العدد لكل اللجان
@@ -568,7 +569,7 @@ function loads(exceptDate) {
     if (d === exceptDate) return;
     const a = state.assignments[d], durs = gradeDurations(d);
     activeComms(d).forEach(c => (a.committees[c.id] || []).forEach(tid => { if (tid && L[tid]) { L[tid].min += commDur(d, c, durs); L[tid].days++; } }));
-    ['bus', 'gate'].forEach(k => { if (a[k] && L[a[k]]) L[a[k]].duty++; });
+    ['bus', 'gate'].forEach(k => { if (a[k] && L[a[k]]) { L[a[k]].duty++; L[a[k]].days++; L[a[k]].min += dayDur(d); } }); // المناوبة يوم مراقبة
   });
   return L;
 }
@@ -604,7 +605,9 @@ function planDays(dates, random, prefer) {
     if (dates.includes(d)) return;
     const a = state.assignments[d], durs = gradeDurations(d);
     activeComms(d).forEach(c => (a.committees[c.id] || []).forEach(tid => { if (tid && base[tid]) { base[tid].min += commDur(d, c, durs); base[tid].days++; } }));
+    ['bus', 'gate'].forEach(k => { if (a[k] && base[a[k]]) { base[a[k]].min += dayDur(d); base[a[k]].days++; } });
   });
+  const dutyCnt = {}; distDates().forEach(d => { if (dates.includes(d)) return; ['bus', 'gate'].forEach(k => { const x = state.assignments[d][k]; if (x) dutyCnt[x] = (dutyCnt[x] || 0) + 1; }); });
   const used = {}, slots = [];
   dates.forEach(d => {
     used[d] = new Set(); const a = state.assignments[d], durs = gradeDurations(d);
@@ -613,9 +616,14 @@ function planDays(dates, random, prefer) {
       if (tid && base[tid]) { used[d].add(tid); base[tid].min += commDur(d, c, durs); base[tid].days++; }
       else slots.push({ d, key, grade: c.grade || '', dur: commDur(d, c, durs), special: !!c.special });
     } });
-    if (a) { if (a.bus) used[d].add(a.bus); if (a.gate) used[d].add(a.gate); }
+    ['bus', 'gate'].forEach(k => { // المناوبة خانة مثل اللجنة وتُحسب يوماً من النصاب
+      const tid = a ? a[k] : null;
+      if (tid && base[tid]) { used[d].add(tid); base[tid].min += dayDur(d); base[tid].days++; }
+      else slots.push({ d, key: k, grade: '', dur: dayDur(d), duty: true });
+    });
   });
-  const okFor = (t, s) => { const x = st[s.d][t.id]; return x && !x.blocked && !x.correction && !x.noProctor && !used[s.d].has(t.id) && !t.excludedGrades.includes(s.grade); };
+  const allowedIn = (t, s) => { const x = st[s.d][t.id]; if (!x || x.blocked || x.correction || x.noProctor) return false; return s.duty ? !t.noDuty : !t.excludedGrades.includes(s.grade); };
+  const okFor = (t, s) => allowedIn(t, s) && !used[s.d].has(t.id);
   // --- احتياط جاهز في اليوم الأخير: معلمون متاحون ولديهم رصيد أيام ليحلّوا محل الغائبين ---
   const allDates = examDates(), last = allDates[allDates.length - 1];
   const K = dates.includes(last) ? Math.max(0, +state.settings.lastReserve || 0) : 0;
@@ -637,8 +645,8 @@ function planDays(dates, random, prefer) {
   });
   const sNode = slots.map(() => n++);
   slots.forEach((s, i) => {
-    edges.push([sNode[i], SNK, 1, -1e9 - (s.d === prefer ? 2e9 : 0)]); // ملء اللجان أولاً، واليوم الجاري قبل غيره عند النقص الحتمي
-    T.forEach(t => { const x = xNode[t.id + '|' + s.d]; if (x !== undefined && okFor(t, s)) edges.push([x, sNode[i], 1, random ? Math.floor(Math.random() * 40) : 0]); });
+    edges.push([sNode[i], SNK, 1, -1e9 - (s.duty ? 0 : 5e8) - (s.d === prefer ? 2e9 : 0)]); // اللجان أولاً ثم المناوبة، واليوم الجاري قبل غيره عند النقص الحتمي
+    T.forEach(t => { const x = xNode[t.id + '|' + s.d]; if (x !== undefined && okFor(t, s)) edges.push([x, sNode[i], 1, (s.duty ? 3000 * (dutyCnt[t.id] || 0) : 0) + (random ? Math.floor(Math.random() * 40) : 0)]); }); // توزيع المناوبات بالتناوب
   });
   const vNode = []; // خانات وهمية للاحتياط الجاهز (أولوية أقل من اللجان الحقيقية)
   for (let j = 0; j < K; j++) { const v = n++; vNode.push(v); edges.push([v, SNK, 1, -1e7]); }
@@ -673,7 +681,7 @@ function planDays(dates, random, prefer) {
     slots.forEach((s, i) => slots.forEach((s2, j) => { // تبادل لجنتين في اليوم نفسه
       if (j <= i || s.d !== s2.d || s.dur === s2.dur || !assign[i] || !assign[j]) return;
       const A = assign[i], C = assign[j], tA = teacher(A), tC = teacher(C);
-      if (tA.excludedGrades.includes(s2.grade) || tC.excludedGrades.includes(s.grade)) return;
+      if (!allowedIn(tA, s2) || !allowedIn(tC, s)) return;
       const dl = s2.dur - s.dur;
       const delta = f(tm[A] + dl, td[A], A) + f(tm[C] - dl, td[C], C) - f(tm[A], td[A], A) - f(tm[C], td[C], C);
       if (delta < -1) { tm[A] += dl; tm[C] -= dl; assign[i] = C; assign[j] = A; improved = true; }
@@ -711,14 +719,6 @@ function fillDay(date) {
     }
     setSlotRaw(date, s.key, null); short++;
   });
-  // المناوبة: الأقل مناوبات ثم الأقل عبئاً في الخطة الكاملة
-  const L = loads(), used = new Set();
-  comms.forEach(c => (a.committees[c.id] || []).forEach(x => x && used.add(x))); if (a.bus) used.add(a.bus); if (a.gate) used.add(a.gate);
-  for (const key of ['bus', 'gate']) {
-    if (a[key]) continue;
-    const t = shuffle(state.teachers.filter(t => !st[date][t.id].blocked && !st[date][t.id].correction && !t.noDuty && !used.has(t.id))).sort((x, y) => (plan.ready.includes(x.id) - plan.ready.includes(y.id)) || L[x.id].duty - L[y.id].duty || (plan.tm[x.id] || 0) - (plan.tm[y.id] || 0))[0];
-    if (t) { a[key] = t.id; used.add(t.id); L[t.id].duty++; filled++; } else short++;
-  }
   return { filled, short };
 }
 
@@ -776,11 +776,11 @@ function changeSlot(date, key, newTid) {
       else { setSlotRaw(date, from, null); if (old) toast(`${tName(old)} لا يناسب الخانة الأخرى، فأصبحت فارغة`); }
     } else toast('تم التعديل');
     const t = teacher(newTid);
-    if (key.startsWith('c:') && proctorDaysOf(newTid) > maxOf(t)) toast(`تنبيه: ${t.name} تجاوز حده الأقصى (${maxOf(t)} أيام)`);
+    if (proctorDaysOf(newTid) > maxOf(t)) toast(`تنبيه: ${t.name} تجاوز حده الأقصى (${maxOf(t)} أيام)`);
   } else setSlotRaw(date, key, null);
   save(); renderDist(); renderFair();
 }
-function proctorDaysOf(tid) { return distDates().filter(d => (findSlotOf(d, tid) || '').startsWith('c:')).length; }
+function proctorDaysOf(tid) { return distDates().filter(d => !!findSlotOf(d, tid)).length; } // المناوبة تُحسب يوم مراقبة
 function markAbsent(date, tid) {
   const t = teacher(tid); if (!t) return;
   const slot = findSlotOf(date, tid);
@@ -887,7 +887,7 @@ function slotSelect(date, key, st, L) {
       if (where && t.id !== cur) note = where === 'bus' ? ' (الحافلات)' : where === 'gate' ? ' (البوابة)' : ' (' + (committee(where.split(':')[1])?.name || '') + ')';
       else if (!where) note = s.correction ? ' (احتياط ✍️ تصحيح)' : ' (احتياط)';
       note += ` • ${fmtDur(L[t.id].min) || '0'}`;
-      if (isComm && t.id !== cur && L[t.id].days >= maxOf(t)) note += ' ⚠️ وصل حده';
+      if (t.id !== cur && L[t.id].days >= maxOf(t)) note += ' ⚠️ وصل حده';
     }
     return `<option value="${t.id}" ${t.id === cur ? 'selected' : ''} ${!ok && t.id !== cur ? 'disabled' : ''}>${esc(t.name)}${note}</option>`;
   }).join('');
@@ -953,8 +953,8 @@ function fairData() {
       const s = st[d][t.id]; if (s.blocked) { r.off++; return; }
       const w = findSlotOf(d, t.id);
       if (!w) r.reserve++;
-      else if (w === 'bus') r.bus++;
-      else if (w === 'gate') r.gate++;
+      else if (w === 'bus') { r.bus++; r.days++; r.min += dayDur(d); }
+      else if (w === 'gate') { r.gate++; r.days++; r.min += dayDur(d); }
       else { r.days++; r.min += commDur(d, committee(w.split(':')[1])); }
     });
     return r;
@@ -967,7 +967,7 @@ function renderFair() {
     .sort((a, b) => b.ratio - a.ratio || b.pm - a.pm);
   const bar = v => `<div class="bar" title="${Math.round(v * 100)}%"><i style="width:${Math.min(100, v * 100)}%;${v > 1 ? 'background:var(--red)' : ''}"></i></div>`;
   $('#fairList').innerHTML = `${pend ? `<div class="notice" style="background:#eef0fb;color:#1e1b4b">🔮 الأعمدة الملوّنة تعرض <b>التوقع حتى نهاية الاختبارات</b> (${pend} يوم لم يُوزَّع بعد)، محسوباً بخطة تراعي نصاب كل معلم. يتحدث تلقائياً بعد كل توزيع أو غياب أو تعديل.</div>` : ''}
-  <table><thead><tr><th>المعلم</th><th>النصاب (الحد)</th><th>راقب حتى الآن</th><th class="fcol">المتوقع في النهاية</th><th class="fcol">ساعات متوقعة</th><th class="fcol" style="width:150px">نسبة استخدام النصاب</th><th>🚌</th><th>🚪</th><th>احتياط</th><th>بلا تكليف</th></tr></thead><tbody>${rows.map(r => `
+  <table><thead><tr><th>المعلم</th><th>النصاب (الحد)</th><th>راقب حتى الآن <span class="hint">(مع المناوبة)</span></th><th class="fcol">المتوقع في النهاية</th><th class="fcol">ساعات متوقعة</th><th class="fcol" style="width:150px">نسبة استخدام النصاب</th><th>🚌</th><th>🚪</th><th>احتياط</th><th>بلا تكليف</th></tr></thead><tbody>${rows.map(r => `
     <tr><td><b>${esc(r.t.name)}</b>${r.t.noDuty ? ' <span class="chip a">بلا مناوبة</span>' : ''}</td>
     <td style="width:160px">${maxSelect(r.t)}</td>
     <td>${r.days > r.q ? `<span class="chip r">${r.days} تجاوز</span>` : r.days} <span class="hint">(${fmtDur(r.min) || '0'})</span></td>
