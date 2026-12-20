@@ -201,7 +201,7 @@ td.fcol,th.fcol{background:#f5f6ff}
         <p>منصة توزيع المعلمين على لجان الاختبارات والمناوبة والاحتياط</p>
       </div>
     </div>
-    <div style="display:flex;gap:8px;align-items:center"><span class="ver">الإصدار 21</span><div class="sync"><span class="dot" id="syncDot"></span><span id="syncText">جاري التحميل...</span></div></div>
+    <div style="display:flex;gap:8px;align-items:center"><span class="ver">الإصدار 22</span><div class="sync"><span class="dot" id="syncDot"></span><span id="syncText">جاري التحميل...</span></div></div>
   </header>
 
   <div class="wrap">
@@ -357,7 +357,7 @@ td.fcol,th.fcol{background:#f5f6ff}
         <div class="rules">
           <div class="rule">🚫 لا يراقب المعلم يوم اختبار مادته ولا يُكلّف بمناوبة أو احتياط</div>
           <div class="rule">✍️ في اليوم التالي لاختبار مادته (التصحيح) لا يُكلَّف تلقائياً، ويظهر في ذيل قائمة الاحتياط ليُستعان به عند الحاجة فقط</div>
-          <div class="rule">🎁 من كان اختبار مادته في اليوم الأخير يُعفى من المراقبة في اليوم الأول</div>
+          <div class="rule">🎁 من كان اختبار مادته في اليوم الأخير لا يُكلَّف تلقائياً في اليوم الأول، ويمكنك إسناده يدوياً عند الحاجة. وكذلك معلم التصحيح</div>
           <div class="rule">🧍 يُحجز في اليوم الأخير عدد من الاحتياط الجاهزين (لديهم رصيد أيام) لتعويض الغياب</div>
           <div class="rule">🔮 عند توزيع أي يوم تُخطَّط كل الأيام القادمة معاً، فلا يحدث نقص في الأيام الأخيرة وتتوازن ساعات المراقبة</div>
           <div class="rule">🚌 يومياً: معلم لمناوبة الحافلات، ومعلم للبوابة (من غير المعفيين)، والبقية احتياط. <b>المناوبة تُحسب يوم مراقبة</b> من النصاب والساعات</div>
@@ -601,10 +601,12 @@ function findSlotOf(date, tid) {
   for (const c of active) { const arr = slotsOf(date, c); for (let k = 0; k < arr.length; k++) if (arr[k] === tid) return `c:${c.id}:${k}`; }
   return null;
 }
-function canTake(date, key, tid, st) {
+/* manual = تبديل يدوي من المدير: يُسمح بإسناد المعفى من مراقبة اليوم الأول (مادته في اليوم الأخير) ومعلم التصحيح.
+   التوزيع التلقائي لا يكلّفهما. */
+function canTake(date, key, tid, st, manual) {
   const s = st[date]?.[tid], t = teacher(tid); if (!s || !t || s.blocked) return false;
-  if (key === 'bus' || key === 'gate') return !t.noDuty;
-  if (s.noProctor) return false;
+  if (key === 'bus' || key === 'gate') return !t.noDuty && (manual || !s.noProctor);
+  if (s.noProctor && !manual) return false;
   const c = committee(key.split(':')[1]); if (c && t.excludedGrades.includes(c.grade)) return false;
   return true;
 }
@@ -746,8 +748,8 @@ function fillDay(date) {
   const st = computeStatus();
   const a = state.assignments[date] || (state.assignments[date] = emptyDay());
   const comms = activeComms(date);
-  comms.forEach(c => { if (a.committees[c.id]) a.committees[c.id] = a.committees[c.id].slice(0, perIn(date, c)); for (let k = 0; k < perIn(date, c); k++) { const key = `c:${c.id}:${k}`, tid = getSlot(date, key); if (tid && !canTake(date, key, tid, st)) setSlotRaw(date, key, null); } });
-  ['bus', 'gate'].forEach(k => { if (a[k] && !canTake(date, k, a[k], st)) a[k] = null; });
+  comms.forEach(c => { if (a.committees[c.id]) a.committees[c.id] = a.committees[c.id].slice(0, perIn(date, c)); for (let k = 0; k < perIn(date, c); k++) { const key = `c:${c.id}:${k}`, tid = getSlot(date, key); if (tid && !canTake(date, key, tid, st, true)) setSlotRaw(date, key, null); } });
+  ['bus', 'gate'].forEach(k => { if (a[k] && !canTake(date, k, a[k], st, true)) a[k] = null; });
   const future = examDates().filter(d => d === date || !isDist(d));
   const plan = planDays(future, true, date);
   let filled = 0, short = 0;
@@ -821,10 +823,11 @@ function changeSlot(date, key, newTid) {
     const from = findSlotOf(date, newTid);
     setSlotRaw(date, key, newTid);
     if (from) {
-      if (old && canTake(date, from, old, st)) { setSlotRaw(date, from, old); toast(`تم التبديل بين ${tName(newTid)} و ${tName(old)}`); }
+      if (old && canTake(date, from, old, st, true)) { setSlotRaw(date, from, old); toast(`تم التبديل بين ${tName(newTid)} و ${tName(old)}`); }
       else { setSlotRaw(date, from, null); if (old) toast(`${tName(old)} لا يناسب الخانة الأخرى، فأصبحت فارغة`); }
     } else toast('تم التعديل');
     const t = teacher(newTid);
+    if (st[date][newTid]?.noProctor) toast(`تم إسناد ${t.name} يدوياً رغم إعفائه في هذا اليوم (مادته في اليوم الأخير)`);
     if (proctorDaysOf(newTid) > maxOf(t)) toast(`تنبيه: ${t.name} تجاوز حده الأقصى (${maxOf(t)} أيام)`);
   } else setSlotRaw(date, key, null);
   save(); renderDist(); renderFair();
@@ -935,16 +938,15 @@ function renderExams() {
 function slotSelect(date, key, st, L) {
   const cur = getSlot(date, key), isComm = key.startsWith('c:'), c = isComm ? committee(key.split(':')[1]) : null;
   const opts = state.teachers.map(t => {
-    const s = st[date][t.id], ok = canTake(date, key, t.id, st);
+    const s = st[date][t.id], ok = canTake(date, key, t.id, st, true);
     let note = '';
     if (s.blocked) note = ' ⛔ ' + s.reason;
     else if (!isComm && t.noDuty) note = ' ⛔ معفى من المناوبة';
-    else if (isComm && s.noProctor) note = ' ⛔ معفى من المراقبة';
     else if (isComm && c && t.excludedGrades.includes(c.grade)) note = ' ⛔ ممنوع في هذا الصف';
     else {
       const where = findSlotOf(date, t.id);
       if (where && t.id !== cur) note = where === 'bus' ? ' (الحافلات)' : where === 'gate' ? ' (البوابة)' : ' (' + (committee(where.split(':')[1])?.name || '') + ')';
-      else if (!where) note = ' (احتياط)';
+      else if (!where) note = s.noProctor ? ' (احتياط 🎁)' : ' (احتياط)';
       note += ` • ${fmtDur(L[t.id].min) || '0'}`;
       if (t.id !== cur && L[t.id].days >= maxOf(t)) note += ' ⚠️ وصل حده';
     }
